@@ -1,4 +1,5 @@
 #![windows_subsystem = "windows"]
+mod quick;
 use serde_json::{json, Value};
 use std::{
     io::{BufRead, BufReader, Write},
@@ -145,8 +146,13 @@ async fn request(app: tauri::AppHandle, op: String, args: Value) -> Result<Value
                 .ok_or("invalid_operation")?;
             Ok(Value::Null)
         }
-        "list" | "material" | "search" | "note" | "edit" | "delete" | "status" | "disconnect"
-        | "rescan" | "cancel" | "dismiss" => call(&app, &op, args),
+        "note" | "edit" | "delete" => {
+            let result = call(&app, &op, args)?;
+            let _ = app.emit("library-changed", ());
+            Ok(result)
+        }
+        "list" | "recent" | "material" | "search" | "status" | "disconnect" | "rescan"
+        | "cancel" | "dismiss" => call(&app, &op, args),
         _ => Err("invalid_operation".into()),
     })
     .await
@@ -222,16 +228,36 @@ fn test_drop(app: &tauri::App) {
 
 fn main() {
     let builder = tauri::Builder::default()
+        .plugin(quick::plugin())
         .manage(State::default())
         .manage(Mutex::new(Pending::default()))
-        .on_window_event(handle_window_event);
-    #[cfg(debug_assertions)]
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                if window.label() == "quick" {
+                    api.prevent_close();
+                    let _ = window.emit_to("quick", "quick-hidden", ());
+                    let _ = window.hide();
+                } else if window.label() == "main" {
+                    window.app_handle().exit(0);
+                }
+            }
+            if window.label() == "main" {
+                handle_window_event(window, event)
+            }
+        });
     let builder = builder.setup(|app| {
+        quick::setup(app)?;
+        #[cfg(debug_assertions)]
         test_drop(app);
         Ok(())
     });
     builder
-        .invoke_handler(tauri::generate_handler![request, pdf])
+        .invoke_handler(tauri::generate_handler![
+            request,
+            pdf,
+            quick::shortcut,
+            quick::quick_window
+        ])
         .build(tauri::generate_context!())
         .expect("Memora")
         .run(|app, event| {

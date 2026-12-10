@@ -1,0 +1,217 @@
+.quickLaunch small {
+  margin-top: 5px;
+  font-size: 11px;
+  line-height: 1.45;
+}
+.binding {
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 20px;
+  padding-bottom: 18px;
+}
+.binding h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.binding p {
+  font-size: 13px;
+  margin: 6px 0 12px;
+}
+.binding small {
+  line-height: 1.6;
+}
+.bindingFields {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+.bindingFields select {
+  padding-inline: 7px;
+  font-size: 13px;
+}
+.bindingFields .primary {
+  margin: 0;
+  width: auto;
+  font-size: 13px;
+  padding: 12px;
+}
+.deactivate {
+  padding: 7px 0;
+  font-size: 13px;
+  color: var(--accent);
+  margin-bottom: 5px;
+}
+.quick {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border: 1px solid #dfdee9;
+  overflow: hidden;
+}
+.quickHead,
+.quickInput,
+.qFoot,
+.qNoteFoot,
+.qNoteFoot span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.quickHead {
+  padding: 12px 16px 6px;
+  cursor: move;
+  color: var(--muted);
+  gap: 4px;
+  user-select: none;
+}
+.quickHead img {
+  width: 27px;
+  margin: 0 12px 0 4px;
+  pointer-events: none;
+}
+.quickHead button {
+  padding: 8px 11px;
+  font-size: 13px;
+  gap: 7px;
+}
+.quickHead svg,
+.qNoteFoot span svg {
+  width: 16px;
+  height: 16px;
+}
+.quickHead .expand {
+  margin-left: auto;
+}
+.quickInput {
+  margin: 6px 20px 0;
+  padding: 9px 0 15px;
+  border-bottom: 1px solid var(--line);
+  gap: 13px;
+  color: var(--accent);
+}
+.quickInput input {
+  min-width: 0;
+  flex: 1;
+  font-size: 20px;
+  letter-spacing: -0.4px;
+  outline: none;
+  border: 0;
+  color: #242432;
+  padding: 4px 0;
+}
+.quickInput:focus-within {
+  border-color: #b9aaf1;
+}
+.quickInput > svg {
+  width: 23px;
+  height: 23px;
+}
+.quickInput button {
+  color: var(--muted);
+  padding: 4px;
+}
+.qCaption {
+  padding: 14px 22px 8px;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--muted);
+}
+.quickList {
+  min-height: 0;
+  overflow: auto;
+  flex: 1;
+  padding: 0 10px 6px;
+  scrollbar-width: thin;
+}
+.quickList > button {
+  padding: 10px 12px;
+  width: 100%;
+  gap: 12px;
+}
+.quickList > button[aria-current] {
+  background: #f1eeff;
+}
+.quickList > button > svg {
+  width: 16px;
+  color: #837a9f;
+}
+.quickList .icon {
+  height: 36px;
+  width: 34px;
+  border-radius: 8px;
+}
+.quickList .icon svg {
+  width: 19px;
+  height: 19px;
+}
+.qText {
+  flex: 1;
+  min-width: 0;
+}
+.qText small {
+  margin-top: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.qFoot {
+  font-size: 12px;
+  color: var(--muted);
+  background: #faf9fc;
+  border-top: 1px solid var(--line);
+  padding: 12px 21px;
+  gap: 20px;
+}
+.qFoot span:last-child {
+  margin-left: auto;
+}
+.quickEmpty {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 10px;
+  color: var(--muted);
+}
+.quickEmpty > svg {
+  width: 28px;
+  height: 28px;
+  color: #9388b2;
+}
+.quickEmpty button {
+  color: var(--accent);
+}
+.quick textarea {
+  flex: 1;
+  margin: 14px 20px;
+  resize: none;
+  font-size: 16px;
+  padding: 15px;
+  line-height: 1.55;
+  border-radius: 12px;
+  outline: none;
+}
+.quick textarea:focus {
+  border-color: #9981ed;
+  box-shadow: 0 0 0 3px #f1eeff;
+}
+.qNoteFoot {
+  padding: 2px 20px 18px;
+  font-size: 13px;
+  color: var(--muted);
+  justify-content: space-between;
+}
+.qNoteFoot button {
+  flex: none;
+}
+.qNoteFoot small {
+  color: white;
+  opacity: 0.9;
+}
+.qNoteFoot span svg {
+  color: #23734c;
+}

@@ -1,4 +1,15 @@
 import { useEffect, useRef, useState, lazy, Suspense } from "react";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { listen } from "@tauri-apps/api/event";
+import {
+  Quick,
+  ShortcutSettings,
+  control,
+  shortcut,
+  describe,
+  type Binding,
+  type Selection,
+} from "./Quick";
 import { createRoot } from "react-dom/client";
 import {
   Home,
@@ -20,6 +31,7 @@ import {
   ChevronRight,
   BookOpen,
   SlidersHorizontal,
+  Command,
 } from "lucide-react";
 import "@fontsource-variable/inter/index.css";
 
@@ -62,6 +74,11 @@ function App() {
     | null
   >(null);
   const [reading, read] = useState(false);
+  const [binding, setBinding] = useState<Binding>({
+    value: "",
+    registered: false,
+  });
+  const [incoming, receive] = useState<Selection | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const modal = useRef<HTMLDialogElement>(null);
   const generation = useRef(0);
@@ -204,6 +221,46 @@ function App() {
     });
   }
   const saving = !!busy && !busy.startsWith("Ищем");
+  useEffect(() => {
+    void shortcut()
+      .then(setBinding)
+      .catch(() => setError("Не удалось прочитать сочетание клавиш."));
+    const handlers = [
+      listen<Selection>("quick-selection", (event) => receive(event.payload)),
+      listen("library-changed", () => {
+        void refresh().catch((e) => setError(errorText(e)));
+      }),
+    ];
+    return () => {
+      for (const handler of handlers) void handler.then((stop) => stop());
+    };
+  }, []);
+  useEffect(() => {
+    if (!incoming || saving || dialog) return;
+    const { item, query: q, hits: results, mode: source } = incoming;
+    receive(null);
+    if (q) {
+      home();
+      setQuery(q);
+      setView("results");
+      setHits(results);
+      select(item);
+      setActual(source === "fts5" ? "По словам" : "По смыслу");
+      remember((prev) => [q, ...prev.filter((s) => s !== q)].slice(0, 8));
+    } else library(items, item);
+    if (item.kind === "pdf") {
+      read(true);
+      return;
+    }
+    void run("Открываем текст…", async () => {
+      const current = generation.current;
+      const full = await request<Item>("material", { id: item.id });
+      if (current === generation.current) {
+        select({ ...item, note: full.note });
+        read(true);
+      }
+    });
+  }, [incoming, saving, dialog]);
   const message = error ? (
     <div role="alert">
       {error}{" "}
@@ -270,6 +327,26 @@ function App() {
           </button>
         </nav>
         <div className="bottom">
+          <button
+            className="quickLaunch"
+            onClick={() =>
+              void control("toggle").catch(() =>
+                setError("Не удалось открыть быстрый поиск."),
+              )
+            }
+          >
+            <Command />
+            <div>
+              Быстрый доступ
+              <small>
+                {binding.registered
+                  ? describe(binding.value)
+                  : binding.value
+                    ? "Клавиша занята · Настройки"
+                    : "Открыть окно"}
+              </small>
+            </div>
+          </button>
           <button onClick={() => setDialog("settings")}>
             <SlidersHorizontal />
             Настройки
@@ -659,6 +736,7 @@ function App() {
         )}
         {dialog === "settings" && (
           <>
+            <ShortcutSettings binding={binding} update={setBinding} />
             <label>
               Режим следующего поиска{" "}
               <select
@@ -673,8 +751,8 @@ function App() {
               </select>
             </label>
             <p>
-              Запросы и настройки хранятся до закрытия окна. Поиск выполняется
-              на компьютере.
+              История и режим поиска хранятся до выхода. Глобальное сочетание
+              сохраняется на компьютере.
             </p>
             <button
               className="action"
@@ -690,4 +768,6 @@ function App() {
     </>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(
+  getCurrentWindow().label === "quick" ? <Quick /> : <App />,
+);

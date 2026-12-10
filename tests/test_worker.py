@@ -49,6 +49,13 @@ class WorkerTests(unittest.TestCase):
         result = json.loads(self.worker.reply('{"id":2,"v":4}'))
         self.assertEqual(result, dict(v=1, id=2, error="invalid_version"))
 
+    def test_quick_recent(self):
+        for i in range(7):
+            self.send("note", text=f"Заметка {i}")
+        items = self.send("recent")["result"]
+        self.assertEqual(len(items), 5)
+        self.assertEqual(items, self.send("list")["result"][:5])
+
     def test_edit_preserves_identity_and_date(self):
         key = self.send("note", title="Черновик", text="Зимовка")["result"]["id"]
         before = self.lib.material(key)

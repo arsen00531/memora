@@ -31,7 +31,7 @@ class Worker:
     def dispatch(self, op, args):
         if op in ("status", "connect", "disconnect", "rescan", "enqueue", "cancel", "dismiss"):
             return self.background.command(op, args)
-        if op == "list":
+        if op in ("list", "recent"):
             return [dict(row) for row in self.lib.db.execute("""
                 SELECT id,title,kind,status,created_at,
                   EXISTS(SELECT 1 FROM folder_files WHERE material=a.id) AS linked,
@@ -39,8 +39,8 @@ class Worker:
                   (SELECT substr(body,1,160) FROM fragments
                    WHERE material_id=a.id ORDER BY ordinal LIMIT 1) AS excerpt
                 FROM available a ORDER BY created_at DESC,
-                (SELECT rowid FROM materials WHERE id=a.id) DESC
-            """)]
+                (SELECT rowid FROM materials WHERE id=a.id) DESC LIMIT ?
+            """, (5 if op == "recent" else -1,))]
         if op == "import":
             return self.lib.add_file(args["path"])
         if op == "note":
