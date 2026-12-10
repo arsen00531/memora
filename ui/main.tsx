@@ -25,6 +25,7 @@ import "@fontsource-variable/inter/index.css";
 import "./style.css";
 import logo from "../logo.svg";
 import { request, labels, errorText, type Item, type Result } from "./api";
+import { DropTarget, importFiles, type Entry } from "./import";
 const Pdf = lazy(() => import("./Pdf"));
 const modes = { semantic: "По смыслу", fts5: "По словам", hybrid: "Смешанный" };
 type Mode = keyof typeof modes;
@@ -49,7 +50,7 @@ function App() {
   const [error, setError] = useState("");
   const [filter, setFilter] = useState("all");
   const [dialog, setDialog] = useState<
-    "add" | "note" | "delete" | "settings" | null
+    "add" | "note" | "edit" | "delete" | "settings" | "import" | null
   >(null);
   const [reading, read] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -131,30 +132,50 @@ function App() {
       );
     });
   }
-  function add(data?: FormData) {
-    if (!data) setDialog(null);
-    void run(
-      data ? "Сохраняем заметку…" : "Выберите файл для импорта…",
-      async () => {
-        const item = await request<Item | null>(
-          data ? "note" : "pick",
-          data ? Object.fromEntries(data) : {},
-        );
-        if (!item) return;
+  function add(entries?: Entry[]) {
+    setDialog("import");
+    void run("Выберите файлы для импорта…", async () => {
+      try {
+        const batch = entries ?? (await request<Entry[]>("pick"));
+        if (!batch.length) return;
+        const { last, errors } = await importFiles(batch, setBusy);
+        if (last) {
+          const list = await refresh();
+          library(
+            list,
+            list.find((i) => i.id === last.id),
+          );
+        }
+        if (errors.length) setError(errors.join("\n"));
+      } finally {
         setDialog(null);
-        const list = await refresh();
-        library(
-          list,
-          list.find((i) => i.id === item.id),
-        );
-      },
-    );
+      }
+    });
   }
-  const saving =
-    (busy !== "" && view !== "results") ||
-    busy.startsWith("Сохраняем") ||
-    busy.startsWith("Выберите") ||
-    busy.startsWith("Удаляем");
+  function edit(item: Item) {
+    void run("Открываем заметку…", async () => {
+      const current = generation.current;
+      const full = await request<Item>("material", { id: item.id });
+      if (current !== generation.current) return;
+      select({ ...item, note: full.note, title: full.title });
+      setDialog("edit");
+    });
+  }
+  function saveNote(data: FormData) {
+    void run("Сохраняем заметку…", async () => {
+      const item = await request<Item>(dialog === "edit" ? "edit" : "note", {
+        ...Object.fromEntries(data),
+        ...(dialog === "edit" ? { id: selected?.id } : {}),
+      });
+      setDialog(null);
+      const list = await refresh();
+      library(
+        list,
+        list.find((i) => i.id === item.id),
+      );
+    });
+  }
+  const saving = !!busy && !busy.startsWith("Ищем");
   const message = error ? (
     <div role="alert">
       {error}{" "}
@@ -167,6 +188,7 @@ function App() {
   ) : null;
   return (
     <>
+      <DropTarget blocked={!!busy || !!dialog} receive={add} fail={setError} />
       <aside>
         <div className="brand">
           <img src={logo} alt="" />
@@ -307,7 +329,7 @@ function App() {
                 <button onClick={() => add()}>
                   <FilePlus2 />
                   <span>
-                    Выбрать файл<small>PDF или TXT с компьютера</small>
+                    Выбрать файлы<small>Или перетащите PDF и TXT в окно</small>
                   </span>
                   <ChevronRight />
                 </button>
@@ -405,6 +427,16 @@ function App() {
                     <article key={selected.id}>
                       <header>
                         <h2>{selected.title}</h2>
+                        {selected.kind === "note" && (
+                          <button
+                            className="edit"
+                            disabled={saving}
+                            onClick={() => edit(selected)}
+                          >
+                            <NotebookPen />
+                            Изменить
+                          </button>
+                        )}
                         <button
                           aria-label="Удалить из библиотеки"
                           onClick={() => setDialog("delete")}
@@ -462,7 +494,9 @@ function App() {
       </main>
       <dialog
         ref={modal}
-        onCancel={() => setDialog(null)}
+        onCancel={(event) =>
+          saving ? event.preventDefault() : setDialog(null)
+        }
         aria-labelledby="heading"
       >
         <header>
@@ -471,11 +505,17 @@ function App() {
               {
                 add: "Добавить материал",
                 note: "Новая заметка",
+                edit: "Редактирование заметки",
+                import: "Импорт материалов",
                 delete: "Удалить из библиотеки?",
                 settings: "Настройки",
               }[dialog]}
           </h2>
-          <button aria-label="Закрыть" onClick={() => setDialog(null)}>
+          <button
+            disabled={saving}
+            aria-label="Закрыть"
+            onClick={() => setDialog(null)}
+          >
             <X />
           </button>
         </header>
@@ -490,25 +530,35 @@ function App() {
               Создать заметку
             </button>
             <p>
+              Можно выбрать несколько файлов или перетащить их в главное окно.
               Файлы остаются на месте. Memora хранит путь и извлечённый текст на
               этом компьютере.
             </p>
           </>
         )}
-        {dialog === "note" && (
+        {(dialog === "note" || dialog === "edit") && (
           <form
+            key={dialog}
+            onKeyDown={(e) => {
+              if (e.ctrlKey && e.key === "Enter" && !saving) {
+                e.preventDefault();
+                e.currentTarget.requestSubmit();
+              }
+            }}
             onSubmit={(e) => {
               e.preventDefault();
-              add(new FormData(e.currentTarget));
+              if (!saving) saveNote(new FormData(e.currentTarget));
             }}
           >
             <input
               name="title"
+              defaultValue={dialog === "edit" ? selected?.title : ""}
               aria-label="Название"
               placeholder="Название (необязательно)"
             />
             <textarea
               name="text"
+              defaultValue={dialog === "edit" ? selected?.note : ""}
               required
               aria-label="Текст заметки"
               placeholder="Текст заметки"

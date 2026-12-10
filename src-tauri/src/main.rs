@@ -7,7 +7,31 @@ use std::{
     process::{Child, ChildStdout, Command, Stdio},
     sync::Mutex,
 };
-use tauri::Manager;
+use tauri::{DragDropEvent, Emitter, Manager, WindowEvent};
+
+// Only paths supplied by the OS can enter the queue. The renderer gets one-use IDs.
+#[derive(Default)]
+struct Pending {
+    next: u64,
+    paths: std::collections::HashMap<u64, PathBuf>,
+}
+impl Pending {
+    fn register(&mut self, paths: Vec<PathBuf>) -> Vec<Value> {
+        paths.into_iter().map(|path| {
+            self.next += 1;
+            let entry = json!({"token":self.next,"name":path.file_name().unwrap_or_default().to_string_lossy()});
+            self.paths.insert(self.next, path);
+            entry
+        }).collect()
+    }
+}
+fn register(app: &tauri::AppHandle, paths: Vec<PathBuf>) -> Result<Vec<Value>, String> {
+    Ok(app
+        .state::<Mutex<Pending>>()
+        .lock()
+        .map_err(|_| "engine")?
+        .register(paths))
+}
 
 struct Engine {
     child: Child,
@@ -85,12 +109,29 @@ async fn request(app: tauri::AppHandle, op: String, args: Value) -> Result<Value
     tauri::async_runtime::spawn_blocking(move || match op.as_str() {
         "pick" => match rfd::FileDialog::new()
             .add_filter("PDF, TXT", &["pdf", "txt"])
-            .pick_file()
+            .pick_files()
         {
-            Some(path) => call(&app, "import", json!({"path":path})),
-            None => Ok(Value::Null),
+            Some(paths) => register(&app, paths).map(Value::Array),
+            None => Ok(json!([])),
         },
-        "list" | "material" | "search" | "note" | "delete" => call(&app, &op, args),
+        "consume" | "discard" => {
+            let token = args["token"].as_u64().ok_or("invalid_operation")?;
+            let path = app
+                .state::<Mutex<Pending>>()
+                .lock()
+                .map_err(|_| "engine")?
+                .paths
+                .remove(&token)
+                .ok_or("invalid_operation")?;
+            if op == "discard" {
+                return Ok(Value::Null);
+            }
+            if path.is_dir() {
+                return Err("unsupported_format".into());
+            }
+            call(&app, "import", json!({"path":path}))
+        }
+        "list" | "material" | "search" | "note" | "edit" | "delete" => call(&app, &op, args),
         _ => Err("invalid_operation".into()),
     })
     .await
@@ -107,9 +148,74 @@ async fn pdf(app: tauri::AppHandle, id: String) -> Result<tauri::ipc::Response, 
     .await
     .map_err(|_| "engine")?
 }
+fn handle_window_event(
+    window: &(impl Manager<tauri::Wry> + Emitter<tauri::Wry>),
+    event: &WindowEvent,
+) {
+    if let WindowEvent::DragDrop(drag) = event {
+        match drag {
+            DragDropEvent::Enter { .. } => {
+                let _ = window.emit("file-hover", true);
+            }
+            DragDropEvent::Leave => {
+                let _ = window.emit("file-hover", false);
+            }
+            DragDropEvent::Drop { paths, .. } => {
+                let _ = window.emit("file-hover", false);
+                if let Ok(files) = register(window.app_handle(), paths.clone()) {
+                    let _ = window.emit("file-batch", files);
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+#[cfg(debug_assertions)]
+fn test_drop(app: &tauri::App) {
+    if std::env::var_os("MEMORA_TEST_DB").is_none()
+        || std::env::var("MEMORA_TEST_DROP").as_deref() != Ok("1")
+    {
+        return;
+    }
+    let window = app.get_webview_window("main").unwrap();
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_secs(4));
+        let project = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
+        let paths = [
+            "benchmark/materials/m015 Разбор схемы.pdf",
+            "benchmark/materials/m001 Проба муки.txt",
+            "logo.svg",
+        ]
+        .map(|name| project.join(name))
+        .to_vec();
+        let position = tauri::PhysicalPosition::new(240.0, 250.0);
+        handle_window_event(
+            &window,
+            &WindowEvent::DragDrop(DragDropEvent::Enter {
+                paths: paths.clone(),
+                position,
+            }),
+        );
+        std::thread::sleep(std::time::Duration::from_millis(750));
+        handle_window_event(
+            &window,
+            &WindowEvent::DragDrop(DragDropEvent::Drop { paths, position }),
+        );
+    });
+}
+
 fn main() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default()
         .manage(State::default())
+        .manage(Mutex::new(Pending::default()))
+        .on_window_event(handle_window_event);
+    #[cfg(debug_assertions)]
+    let builder = builder.setup(|app| {
+        test_drop(app);
+        Ok(())
+    });
+    builder
         .invoke_handler(tauri::generate_handler![request, pdf])
         .build(tauri::generate_context!())
         .expect("Memora")

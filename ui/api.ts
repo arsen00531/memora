@@ -26,6 +26,8 @@ export function errorText(error: unknown) {
         invalid_encoding: "Не удалось определить кодировку текста.",
         empty_text: "В файле нет текста.",
         invalid_note: "Введите текст заметки.",
+        note_missing:
+          "Заметка больше не доступна. Скопируйте текст перед закрытием.",
         query_too_long: "Сократите запрос до 4096 символов.",
         engine: "Нет связи с поисковым ядром. Повторите действие.",
         unsupported_format: "Можно добавить PDF или TXT.",

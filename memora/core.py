@@ -47,10 +47,18 @@ class Library:
         self.db.close()
 
     def add_note(self, text, title=None):
+        return self._save_note(text, title, None)
+
+    def edit_note(self, material_id, text, title=None):
+        if not isinstance(material_id, str) or not material_id:
+            raise InputError("note_missing")
+        return self._save_note(text, title, material_id)
+
+    def _save_note(self, text, title, edit_id):
         if not text.strip() or "\0" in text:
             raise InputError("invalid_note")
         title = (title or "").strip() or text.strip().splitlines()[0][:80]
-        return self._publish(title, "note", [(None, text)], [], note=text)
+        return self._publish(title, "note", [(None, text)], [], note=text, edit_id=edit_id)
 
     def add_file(self, path, title=None, encoding=None):
         path = Path(path).resolve(strict=True)
@@ -58,17 +66,23 @@ class Library:
         return self._publish((title or "").strip() or path.stem, path.suffix.lower()[1:],
                              pages, empty, path=str(path), encoding=codec)
 
-    def _publish(self, title, kind, pages, empty, path=None, encoding=None, note=None):
+    def _publish(self, title, kind, pages, empty, path=None, encoding=None, note=None, edit_id=None):
         status = "needs_ocr" if len(empty) == len(pages) else "partial" if empty else "ready"
         with self.db as db:
             db.execute("BEGIN IMMEDIATE")
             path_key = os.path.normcase(path) if path else None
-            row = db.execute("SELECT id FROM materials WHERE path_key=?", (path_key,)).fetchone()
+            if edit_id is not None:
+                row = db.execute("SELECT id FROM materials WHERE id=? AND kind='note'",
+                                 (edit_id,)).fetchone()
+                if not row:
+                    raise InputError("note_missing")
+            else:
+                row = db.execute("SELECT id FROM materials WHERE path_key=?", (path_key,)).fetchone()
             key = row["id"] if row else uuid4().hex
             db.execute("""
                 INSERT INTO materials(id,title,kind,path,path_key,note,encoding,status,empty_pages)
                 VALUES (?,?,?,?,?,?,?,?,?)
-                ON CONFLICT(id) DO UPDATE SET title=excluded.title, encoding=excluded.encoding,
+                ON CONFLICT(id) DO UPDATE SET title=excluded.title, note=excluded.note, encoding=excluded.encoding,
                     status=excluded.status, empty_pages=excluded.empty_pages
             """, (key, title, kind, path, path_key, note, encoding, status, json.dumps(empty)))
             db.execute("DELETE FROM fragments WHERE material_id=?", (key,))

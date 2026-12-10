@@ -48,3 +48,30 @@ class WorkerTests(unittest.TestCase):
     def test_version(self):
         result = json.loads(self.worker.reply('{"id":2,"v":4}'))
         self.assertEqual(result, dict(v=1, id=2, error="invalid_version"))
+
+    def test_edit_preserves_identity_and_date(self):
+        key = self.send("note", title="Черновик", text="Зимовка")["result"]["id"]
+        before = self.lib.material(key)
+        old = self.lib.search("Зимовка")[0]["fragment_id"]
+        result = self.send("edit", id=key, title="План", text="Перелёт")
+        self.assertEqual(result["result"]["id"], key)
+        after = self.lib.material(key)
+        self.assertEqual(after["created_at"], before["created_at"])
+        self.assertEqual(after["note"], "Перелёт")
+        self.assertIsNone(self.lib.fragment(old))
+        self.assertEqual(self.lib.search("Зимовка"), [])
+        self.assertEqual(self.lib.search("Черновик"), [])
+        self.assertEqual(self.lib.search("Перелёт")[0]["id"], key)
+        self.assertEqual(len(self.send("list")["result"]), 1)
+
+    def test_bad_edit_preserves_data(self):
+        key = self.lib.add_note("Доклад")["id"]
+        self.assertEqual(self.send("edit", id=key, text=" ")["error"], "invalid_note")
+        self.assertEqual(self.lib.material(key)["note"], "Доклад")
+        path = self.root / "Источник.txt"
+        path.write_text("Исходник", encoding="utf-8")
+        file_id = self.lib.add_file(path)["id"]
+        for invalid in [file_id, "missing", None]:
+            self.assertEqual(self.send("edit", id=invalid, text="Правка")["error"], "note_missing")
+        self.assertEqual(self.lib.search("Исходник")[0]["id"], file_id)
+        self.assertEqual(len(self.send("list")["result"]), 2)

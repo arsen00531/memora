@@ -25,6 +25,8 @@ class Worker:
             return self.lib.add_file(args["path"])
         if op == "note":
             return self.lib.add_note(args["text"], args.get("title"))
+        if op == "edit":
+            return self.lib.edit_note(args["id"], args["text"], args.get("title"))
         if op == "delete":
             return self.lib.delete(args["id"])
         if op in ("material", "source"):

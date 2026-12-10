@@ -31,6 +31,25 @@ class SearchTest(unittest.TestCase):
         self.assertEqual(index.search([1, 0]), [(3, 1.0)])
         self.assertEqual(fuse([3, 4], [1, 4])[0][0], 4)
 
+    def test_edit_removes_old_vectors(self):
+        class Fake:
+            dim = 2
+            key = "edit"
+
+            def encode(self, texts, query=False):
+                return np.array([[1, 0] if "луна" in t else [0, 1] for t in texts], dtype="<f4")
+
+        with Library(self.path) as lib:
+            key = lib.add_note("луна")["id"]
+            search = Retrieval(lib, Fake())
+            old = search.search("луна")[0]["fragment_id"]
+            lib.edit_note(key, "река")
+            self.assertEqual(lib.db.execute("SELECT COUNT(*) FROM embeddings").fetchone()[0], 0)
+            new = search.search("река")[0]
+            self.assertNotEqual(new["fragment_id"], old)
+            self.assertEqual(new["excerpt"], "река")
+            self.assertEqual(list(search.index.ids), [new["fragment_id"]])
+
     def test_fallback(self):
         with Library(self.path) as lib, patch("memora.semantic.ROOT", self.path.parent):
             key = lib.add_note("вулкан")["id"]
