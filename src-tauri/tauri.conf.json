@@ -1,0 +1,26 @@
+{
+  "productName": "Memora",
+  "version": "0.1.0",
+  "identifier": "local.memora.desktop",
+  "build": { "frontendDist": "../dist", "beforeBuildCommand": "npm run build" },
+  "app": {
+    "windows": [
+      {
+        "title": "Memora",
+        "width": 1180,
+        "height": 780,
+        "minWidth": 760,
+        "minHeight": 550
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self' ipc: http://ipc.localhost; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; object-src 'none'; frame-src 'none'"
+    }
+  },
+  "bundle": {
+    "targets": ["nsis"],
+    "icon": ["icons/icon.ico"],
+    "resources": { "../build/engine/": "engine/" },
+    "windows": { "webviewInstallMode": { "type": "offlineInstaller" } }
+  }
+}

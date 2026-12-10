@@ -1,0 +1,105 @@
+import importlib.util
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from benchmark.evaluate import populate
+from memora.__main__ import search
+from memora.core import Library, InputError
+from memora.models import ROOT as MODELS
+
+available = all(importlib.util.find_spec(m) for m in ("numpy", "onnxruntime", "tokenizers"))
+if available:
+    import numpy as np
+    from memora.semantic import Encoder, ExactIndex, Retrieval, fuse
+
+
+@unittest.skipUnless(available, "Install requirements-semantic.txt")
+class SearchTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.path = Path(tmp.name) / "Индекс поиска.db"
+
+    def test_index(self):
+        index = ExactIndex(2)
+        index.upsert([(3, [0, 1]), (2, [1, 0])])
+        self.assertEqual(index.search([1, 0], 1), [(2, 1.0)])
+        index.upsert([(3, [1, 0])])
+        index.delete([2])
+        self.assertEqual(index.search([1, 0]), [(3, 1.0)])
+        self.assertEqual(fuse([3, 4], [1, 4])[0][0], 4)
+
+    def test_fallback(self):
+        with Library(self.path) as lib, patch("memora.semantic.ROOT", self.path.parent):
+            key = lib.add_note("вулкан")["id"]
+            result = search(lib, "вулкан", "hybrid", "small")
+            self.assertEqual(result["mode"], "fts5")
+            self.assertEqual(result["warning"], "model_unavailable")
+            self.assertEqual(result["hits"][0]["id"], key)
+
+    def test_update_delete_and_model_isolation(self):
+        class Fake:
+            dim = 2
+            key = "a"
+
+            def encode(self, texts, query=False):
+                return np.array([[1, 0] if "луна" in t else [0, 1] for t in texts], dtype="<f4")
+
+        file = self.path.with_suffix(".txt")
+        file.write_text("луна", encoding="utf-8")
+        with Library(self.path) as lib:
+            key = lib.add_file(file)["id"]
+            engine = Retrieval(lib, Fake())
+            old = engine.search("луна")[0]["fragment_id"]
+            other = Fake()
+            other.key = "b"
+            self.assertEqual(Retrieval(lib, other).sync(), 1)
+            self.assertEqual(lib.db.execute("SELECT count(*) FROM embeddings").fetchone()[0], 2)
+            file.write_text("солнце", encoding="utf-8")
+            self.assertEqual(lib.add_file(file)["id"], key)
+            self.assertEqual(lib.db.execute("SELECT count(*) FROM embeddings").fetchone()[0], 0)
+            hit = engine.search("солнце", "hybrid")[0]
+            self.assertNotEqual(hit["fragment_id"], old)
+            self.assertEqual(hit["excerpt"], "солнце")
+            self.assertEqual(engine.search("  "), [])
+            with Library(self.path) as writer:
+                writer.delete(key)
+            self.assertEqual(engine.search("солнце"), [])
+        with Library(self.path) as lib:
+            self.assertEqual(Retrieval(lib, Fake()).search("луна"), [])
+            self.assertEqual(lib.db.execute("SELECT count(*) FROM embeddings").fetchone()[0], 0)
+
+    @unittest.skipUnless((MODELS / "small-int8/model.onnx").is_file(), "No local model")
+    def test_real_model(self):
+        encoder = Encoder("small-int8")
+        with Library(self.path) as lib:
+            ids = populate(lib)
+            engine = Retrieval(lib, encoder)
+            self.assertEqual(engine.sync(), 140)
+            self.assertEqual(encoder.max_tokens, 50)
+        with Library(self.path) as lib:
+            engine = Retrieval(lib, encoder)
+            self.assertEqual(engine.sync(), 0)
+            hit = engine.search("Почему из анализа исключили изолированные вершины?")[0]
+            self.assertEqual((ids[hit["id"]], hit["page"]), ("m015", 2))
+            self.assertEqual(ids[engine.search("NetworkX", "hybrid")[0]["id"]], "m006")
+            self.assertTrue(np.allclose(np.linalg.norm(engine.index.matrix, axis=1), 1))
+        long = "набережная " * 400
+        with self.assertRaisesRegex(InputError, "query_too_long"):
+            encoder.encode([long], query=True)
+        self.assertAlmostEqual(float(np.linalg.norm(encoder.encode([long])[0])), 1, places=5)
+
+    @unittest.skipUnless((MODELS / "small/model.onnx").is_file(), "No FP32 model")
+    def test_fp32_reference_pooling(self):
+        encoder = Encoder("small")
+        examples = ["вершины", "Одинокие узлы убрали из расчёта.", "Лампа у окна"]
+        combined = encoder.encode(examples)
+        for text, vector in zip(examples, combined):
+            ids = np.array([encoder.tokenizer.encode("passage: " + text).ids], dtype=np.int64)
+            data = dict(input_ids=ids, attention_mask=np.ones_like(ids), token_type_ids=np.zeros_like(ids))
+            inputs = {x.name: data[x.name] for x in encoder.session.get_inputs()}
+            raw = encoder.session.run(None, inputs)[0][0]
+            mean = raw.mean(axis=0, dtype=np.float64)
+            np.testing.assert_allclose(vector, mean / np.linalg.norm(mean), atol=1e-5)

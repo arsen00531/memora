@@ -1,0 +1,21 @@
+{
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.1",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/cli": "^2.13.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "lucide-react": "^1.89.0",
+    "pdfjs-dist": "^6.5.438",
+    "prettier": "^3.10.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  },
+  "private": "true",
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "tauri": "tauri"
+  }
+}

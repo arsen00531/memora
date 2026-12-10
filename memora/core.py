@@ -1,0 +1,136 @@
+import json
+import os
+import sqlite3
+from pathlib import Path
+from uuid import uuid4
+
+from .content import InputError, chunks, extract, match_expression, normalize
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS materials(
+    id TEXT PRIMARY KEY, title TEXT NOT NULL, kind TEXT NOT NULL,
+    path TEXT, path_key TEXT UNIQUE, note TEXT, encoding TEXT, status TEXT NOT NULL,
+    empty_pages TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS fragments(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    material_id TEXT NOT NULL REFERENCES materials(id) ON DELETE CASCADE,
+    ordinal INTEGER NOT NULL, page INTEGER, start INTEGER, stop INTEGER,
+    body TEXT NOT NULL, UNIQUE(material_id, ordinal)
+);
+CREATE VIRTUAL TABLE IF NOT EXISTS lex USING fts5(title, body, tokenize='unicode61');
+CREATE TRIGGER IF NOT EXISTS remove_lex AFTER DELETE ON fragments BEGIN
+    DELETE FROM lex WHERE rowid=old.id;
+END;
+"""
+
+
+def default_db():
+    root = Path(os.environ.get("LOCALAPPDATA", Path.home() / ".local" / "share"))
+    return root / "Memora" / "library.sqlite3"
+
+
+class Library:
+    def __init__(self, path=None):
+        path = Path(path or default_db())
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self.db = sqlite3.connect(path)
+        self.db.row_factory = sqlite3.Row
+        self.db.execute("PRAGMA foreign_keys=ON")
+        self.db.execute("PRAGMA journal_mode=WAL")
+        self.db.executescript(SCHEMA)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.db.close()
+
+    def add_note(self, text, title=None):
+        if not text.strip() or "\0" in text:
+            raise InputError("invalid_note")
+        title = (title or "").strip() or text.strip().splitlines()[0][:80]
+        return self._publish(title, "note", [(None, text)], [], note=text)
+
+    def add_file(self, path, title=None, encoding=None):
+        path = Path(path).resolve(strict=True)
+        pages, codec, empty = extract(path, encoding)
+        return self._publish((title or "").strip() or path.stem, path.suffix.lower()[1:],
+                             pages, empty, path=str(path), encoding=codec)
+
+    def _publish(self, title, kind, pages, empty, path=None, encoding=None, note=None):
+        status = "needs_ocr" if len(empty) == len(pages) else "partial" if empty else "ready"
+        with self.db as db:
+            db.execute("BEGIN IMMEDIATE")
+            path_key = os.path.normcase(path) if path else None
+            row = db.execute("SELECT id FROM materials WHERE path_key=?", (path_key,)).fetchone()
+            key = row["id"] if row else uuid4().hex
+            db.execute("""
+                INSERT INTO materials(id,title,kind,path,path_key,note,encoding,status,empty_pages)
+                VALUES (?,?,?,?,?,?,?,?,?)
+                ON CONFLICT(id) DO UPDATE SET title=excluded.title, encoding=excluded.encoding,
+                    status=excluded.status, empty_pages=excluded.empty_pages
+            """, (key, title, kind, path, path_key, note, encoding, status, json.dumps(empty)))
+            db.execute("DELETE FROM fragments WHERE material_id=?", (key,))
+            ordinal = 0
+            for page, text in pages:
+                for start, stop, body in chunks(text):
+                    fid = db.execute("""
+                        INSERT INTO fragments(material_id,ordinal,page,start,stop,body)
+                        VALUES (?,?,?,?,?,?)
+                    """, (key, ordinal, page, start, stop, body)).lastrowid
+                    db.execute("INSERT INTO lex(rowid,title,body) VALUES(?,?,?)",
+                               (fid, normalize(title), normalize(body)))
+                    ordinal += 1
+        return dict(id=key, title=title, kind=kind, status=status, fragments=ordinal,
+                    empty_pages=empty, encoding=encoding)
+
+    def delete(self, material_id):
+        with self.db as db:
+            return db.execute("DELETE FROM materials WHERE id=?", (material_id,)).rowcount == 1
+
+    def fragment(self, fragment_id):
+        row = self.db.execute("SELECT * FROM fragments WHERE id=?", (fragment_id,)).fetchone()
+        return dict(row) if row else None
+
+    def material(self, material_id):
+        row = self.db.execute("""
+            SELECT id,title,kind,path,note,encoding,status,empty_pages,created_at
+            FROM materials WHERE id=?
+        """, (material_id,)).fetchone()
+        return dict(row, empty_pages=json.loads(row["empty_pages"])) if row else None
+
+    def candidates(self, query, limit=50):
+        """Rank fragments before grouping. None streams all lexical matches."""
+        expression = match_expression(query)
+        if not expression:
+            return
+        if limit is not None and limit < 1:
+            raise InputError("invalid_limit")
+        yield from self.db.execute("""
+            SELECT m.id, m.title, m.kind, m.status, f.id AS fragment_id,
+                   f.page, f.body AS excerpt, lex.rank AS score
+            FROM lex JOIN fragments f ON f.id=lex.rowid
+                     JOIN materials m ON m.id=f.material_id
+            WHERE lex MATCH ? AND rank MATCH 'bm25(2.0,1.0)'
+            ORDER BY lex.rank, f.id LIMIT ?
+        """, (expression, -1 if limit is None else limit))
+
+    def search(self, query, limit=5):
+        return self.group(self.candidates(query, limit=None), limit)
+
+    @staticmethod
+    def group(rows, limit):
+        if not 1 <= limit <= 100:
+            raise InputError("invalid_limit")
+        results = {}
+        for row in rows:
+            key = row["id"]
+            if key not in results:
+                if len(results) >= limit:
+                    continue
+                results[key] = dict(row, other_pages=[])
+            hit = results[key]
+            if row["page"] and row["page"] != hit["page"] and row["page"] not in hit["other_pages"]:
+                hit["other_pages"].append(row["page"])
+        return list(results.values())

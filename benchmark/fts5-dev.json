@@ -1,0 +1,546 @@
+{
+  "python": "3.12.15",
+  "sqlite": "3.53.1",
+  "pypdf": "7.3.1",
+  "materials": 100,
+  "fragments": 140,
+  "import_seconds": 0.249,
+  "db_bytes": 200704,
+  "median_ms": 0.107,
+  "p95_ms": 0.168,
+  "metrics": {
+    "exact": {
+      "n": 10,
+      "hits": 10,
+      "hit5": 1.0,
+      "mrr5": 1.0
+    },
+    "all": {
+      "n": 30,
+      "hits": 20,
+      "hit5": 0.6667,
+      "mrr5": 0.65
+    },
+    "paraphrase": {
+      "n": 10,
+      "hits": 0,
+      "hit5": 0.0,
+      "mrr5": 0.0
+    },
+    "contrast": {
+      "n": 10,
+      "hits": 10,
+      "hit5": 1.0,
+      "mrr5": 0.95
+    }
+  },
+  "pdf_top1": [
+    6,
+    10
+  ],
+  "negatives_with_hits": [
+    3,
+    5
+  ],
+  "details": [
+    {
+      "qid": "dev-01",
+      "rank": 1,
+      "page_ok": null,
+      "hits": [
+        [
+          "m006",
+          null
+        ]
+      ]
+    },
+    {
+      "qid": "dev-02",
+      "rank": 0,
+      "page_ok": false,
+      "hits": [
+        [
+          "m006",
+          null
+        ]
+      ]
+    },
+    {
+      "qid": "dev-03",
+      "rank": 2,
+      "page_ok": null,
+      "hits": [
+        [
+          "m098",
+          null
+        ],
+        [
+          "m077",
+          null
+        ],
+        [
+          "m049",
+          null
+        ]
+      ]
+    },
+    {
+      "qid": "dev-04",
+      "rank": null,
+      "page_ok": null,
+      "hits": []
+    },
+    {
+      "qid": "dev-05",
+      "rank": 1,
+      "page_ok": true,
+      "hits": [
+        [
+          "m028",
+          3
+        ]
+      ]
+    },
+    {
+      "qid": "dev-06",
+      "rank": 0,
+      "page_ok": null,
+      "hits": []
+    },
+    {
+      "qid": "dev-07",
+      "rank": 1,
+      "page_ok": null,
+      "hits": [
+        [
+          "m081",
+          null
+        ],
+        [
+          "m092",
+          null
+        ],
+        [
+          "m028",
+          2
+        ]
+      ]
+    },
+    {
+      "qid": "dev-08",
+      "rank": 1,
+      "page_ok": null,
+      "hits": [
+        [
+          "m010",
+          null
+        ]
+      ]
+    },
+    {
+      "qid": "dev-09",
+      "rank": 0,
+      "page_ok": null,
+      "hits": []
+    },
+    {
+      "qid": "dev-10",
+      "rank": 1,
+      "page_ok": true,
+      "hits": [
+        [
+          "m063",
+          2
+        ],
+        [
+          "m087",
+          null
+        ],
+        [
+          "m050",
+          null
+        ],
+        [
+          "m033",
+          null
+        ],
+        [
+          "m008",
+          null
+        ]
+      ]
+    },
+    {
+      "qid": "dev-11",
+      "rank": null,
+      "page_ok": null,
+      "hits": [
+        [
+          "m087",
+          null
+        ],
+        [
+          "m050",
+          null
+        ],
+        [
+          "m063",
+          2
+        ]
+      ]
+    },
+    {
+      "qid": "dev-12",
+      "rank": 1,
+      "page_ok": null,
+      "hits": [
+        [
+          "m023",
+          null
+        ]
+      ]
+    },
+    {
+      "qid": "dev-13",
+      "rank": 0,
+      "page_ok": false,
+      "hits": [
+        [
+          "m027",
+          null
+        ]
+      ]
+    },
+    {
+      "qid": "dev-14",
+      "rank": 1,
+      "page_ok": null,
+      "hits": [
+        [
+          "m056",
+          null
+        ],
+        [
+          "m007",
+          1
+        ],
+        [
+          "m095",
+          null
+        ]
+      ]
+    },
+    {
+      "qid": "dev-15",
+      "rank": 1,
+      "page_ok": null,
+      "hits": [
+        [
+          "m068",
+          null
+        ]
+      ]
+    },
+    {
+      "qid": "dev-16",
+      "rank": 0,
+      "page_ok": null,
+      "hits": []
+    },
+    {
+      "qid": "dev-17",
+      "rank": 1,
+      "page_ok": true,
+      "hits": [
+        [
+          "m091",
+          2
+        ],
+        [
+          "m076",
+          null
+        ],
+        [
+          "m050",
+          null
+        ],
+        [
+          "m097",
+          null
+        ],
+        [
+          "m030",
+          null
+        ]
+      ]
+    },
+    {
+      "qid": "dev-18",
+      "rank": null,
+      "page_ok": null,
+      "hits": []
+    },
+    {
+      "qid": "dev-19",
+      "rank": 1,
+      "page_ok": true,
+      "hits": [
+        [
+          "m094",
+          3
+        ]
+      ]
+    },
+    {
+      "qid": "dev-20",
+      "rank": 0,
+      "page_ok": null,
+      "hits": [
+        [
+          "m055",
+          null
+        ]
+      ]
+    },
+    {
+      "qid": "dev-21",
+      "rank": 1,
+      "page_ok": null,
+      "hits": [
+        [
+          "m036",
+          null
+        ],
+        [
+          "m084",
+          null
+        ],
+        [
+          "m022",
+          null
+        ]
+      ]
+    },
+    {
+      "qid": "dev-22",
+      "rank": 1,
+      "page_ok": null,
+      "hits": [
+        [
+          "m038",
+          null
+        ]
+      ]
+    },
+    {
+      "qid": "dev-23",
+      "rank": 0,
+      "page_ok": false,
+      "hits": [
+        [
+          "m005",
+          null
+        ],
+        [
+          "m024",
+          null
+        ],
+        [
+          "m072",
+          null
+        ],
+        [
+          "m093",
+          null
+        ],
+        [
+          "m100",
+          3
+        ]
+      ]
+    },
+    {
+      "qid": "dev-24",
+      "rank": 1,
+      "page_ok": null,
+      "hits": [
+        [
+          "m055",
+          null
+        ],
+        [
+          "m099",
+          null
+        ],
+        [
+          "m041",
+          null
+        ],
+        [
+          "m065",
+          null
+        ]
+      ]
+    },
+    {
+      "qid": "dev-25",
+      "rank": null,
+      "page_ok": null,
+      "hits": [
+        [
+          "m091",
+          3
+        ]
+      ]
+    },
+    {
+      "qid": "dev-26",
+      "rank": 1,
+      "page_ok": null,
+      "hits": [
+        [
+          "m031",
+          null
+        ]
+      ]
+    },
+    {
+      "qid": "dev-27",
+      "rank": 0,
+      "page_ok": null,
+      "hits": [
+        [
+          "m084",
+          null
+        ],
+        [
+          "m036",
+          null
+        ]
+      ]
+    },
+    {
+      "qid": "dev-28",
+      "rank": 1,
+      "page_ok": true,
+      "hits": [
+        [
+          "m039",
+          3
+        ],
+        [
+          "m005",
+          null
+        ],
+        [
+          "m088",
+          null
+        ],
+        [
+          "m012",
+          null
+        ]
+      ]
+    },
+    {
+      "qid": "dev-29",
+      "rank": 1,
+      "page_ok": true,
+      "hits": [
+        [
+          "m021",
+          2
+        ]
+      ]
+    },
+    {
+      "qid": "dev-30",
+      "rank": 0,
+      "page_ok": null,
+      "hits": [
+        [
+          "m032",
+          2
+        ]
+      ]
+    },
+    {
+      "qid": "dev-31",
+      "rank": 1,
+      "page_ok": null,
+      "hits": [
+        [
+          "m033",
+          null
+        ],
+        [
+          "m030",
+          null
+        ],
+        [
+          "m008",
+          null
+        ],
+        [
+          "m084",
+          null
+        ],
+        [
+          "m087",
+          null
+        ]
+      ]
+    },
+    {
+      "qid": "dev-32",
+      "rank": null,
+      "page_ok": null,
+      "hits": [
+        [
+          "m091",
+          3
+        ]
+      ]
+    },
+    {
+      "qid": "dev-33",
+      "rank": 1,
+      "page_ok": null,
+      "hits": [
+        [
+          "m058",
+          null
+        ]
+      ]
+    },
+    {
+      "qid": "dev-34",
+      "rank": 0,
+      "page_ok": false,
+      "hits": []
+    },
+    {
+      "qid": "dev-35",
+      "rank": 1,
+      "page_ok": null,
+      "hits": [
+        [
+          "m075",
+          null
+        ],
+        [
+          "m051",
+          null
+        ],
+        [
+          "m073",
+          null
+        ],
+        [
+          "m092",
+          null
+        ]
+      ]
+    }
+  ]
+}

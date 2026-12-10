@@ -1,0 +1,578 @@
+import { useEffect, useRef, useState, lazy, Suspense } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  Home,
+  LibraryBig,
+  Search,
+  Plus,
+  FilePlus2,
+  NotebookPen,
+  ArrowRight,
+  History,
+  ArrowUpLeft,
+  HardDrive,
+  Trash2,
+  X,
+  FileText,
+  StickyNote,
+  File,
+  ChevronRight,
+  BookOpen,
+  SlidersHorizontal,
+} from "lucide-react";
+import "@fontsource-variable/inter/index.css";
+
+import "./style.css";
+import logo from "../logo.svg";
+import { request, labels, errorText, type Item, type Result } from "./api";
+const Pdf = lazy(() => import("./Pdf"));
+const modes = { semantic: "По смыслу", fts5: "По словам", hybrid: "Смешанный" };
+type Mode = keyof typeof modes;
+function Icon({ kind }: { kind: Item["kind"] }) {
+  const Glyph = { pdf: File, txt: FileText, note: StickyNote }[kind];
+  return (
+    <span className={"icon " + kind}>
+      <Glyph />
+    </span>
+  );
+}
+function App() {
+  const [view, setView] = useState<"home" | "library" | "results">("home");
+  const [items, setItems] = useState<Item[]>([]);
+  const [hits, setHits] = useState<Item[]>([]);
+  const [selected, select] = useState<Item>();
+  const [query, setQuery] = useState("");
+  const [history, remember] = useState<string[]>([]);
+  const [mode, setMode] = useState<Mode>("semantic");
+  const [actual, setActual] = useState("");
+  const [busy, setBusy] = useState("Подключаем библиотеку…");
+  const [error, setError] = useState("");
+  const [filter, setFilter] = useState("all");
+  const [dialog, setDialog] = useState<
+    "add" | "note" | "delete" | "settings" | null
+  >(null);
+  const [reading, read] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const modal = useRef<HTMLDialogElement>(null);
+  const generation = useRef(0);
+  const rows =
+    view === "results"
+      ? hits
+      : items.filter((i) => filter === "all" || i.kind === filter);
+  async function run(label: string, fn: () => Promise<void>) {
+    const id = ++generation.current;
+    setBusy(label);
+    setError("");
+    try {
+      await fn();
+    } catch (e) {
+      if (id === generation.current) setError(errorText(e));
+    } finally {
+      if (id === generation.current) setBusy("");
+    }
+  }
+  async function refresh() {
+    const list = await request<Item[]>("list");
+    setItems(list);
+    return list;
+  }
+  function home() {
+    generation.current++;
+    setBusy("");
+    setError("");
+    setView("home");
+    setQuery("");
+    select(undefined);
+    read(false);
+  }
+  function library(list = items, item = list[0]) {
+    home();
+    setView("library");
+    setFilter("all");
+    select(item);
+  }
+  useEffect(() => {
+    void run("Подключаем библиотеку…", async () => {
+      await refresh();
+    });
+    const key = (e: KeyboardEvent) => {
+      if (e.ctrlKey && e.code === "KeyK" && !modal.current?.open) {
+        e.preventDefault();
+        input.current?.select();
+      }
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
+  useEffect(() => {
+    if (dialog) modal.current?.showModal();
+    else modal.current?.close();
+  }, [dialog]);
+  function find(q: string, m = mode) {
+    if (!q.trim()) return input.current?.focus();
+    q = q.trim();
+    setQuery(q);
+    setView("results");
+    setHits([]);
+    select(undefined);
+    read(false);
+    setActual("");
+    void run("Ищем в библиотеке…", async () => {
+      const id = generation.current;
+      const data = await request<Result>("search", { query: q, mode: m });
+      if (id !== generation.current) return;
+      remember((old) => [q, ...old.filter((s) => s !== q)].slice(0, 8));
+      setHits(data.hits);
+      select(data.hits[0]);
+      setActual(
+        data.warning
+          ? "Модель недоступна. Ищем по словам"
+          : modes[data.mode as Mode],
+      );
+    });
+  }
+  function add(data?: FormData) {
+    if (!data) setDialog(null);
+    void run(
+      data ? "Сохраняем заметку…" : "Выберите файл для импорта…",
+      async () => {
+        const item = await request<Item | null>(
+          data ? "note" : "pick",
+          data ? Object.fromEntries(data) : {},
+        );
+        if (!item) return;
+        setDialog(null);
+        const list = await refresh();
+        library(
+          list,
+          list.find((i) => i.id === item.id),
+        );
+      },
+    );
+  }
+  const saving =
+    (busy !== "" && view !== "results") ||
+    busy.startsWith("Сохраняем") ||
+    busy.startsWith("Выберите") ||
+    busy.startsWith("Удаляем");
+  const message = error ? (
+    <div role="alert">
+      {error}{" "}
+      <button onClick={() => setError("")} aria-label="Закрыть сообщение">
+        <X />
+      </button>
+    </div>
+  ) : busy ? (
+    <p role="status">{busy}</p>
+  ) : null;
+  return (
+    <>
+      <aside>
+        <div className="brand">
+          <img src={logo} alt="" />
+          Memora
+        </div>
+        <button
+          className="primary"
+          disabled={saving}
+          onClick={() => setDialog("add")}
+        >
+          <Plus />
+          Добавить
+        </button>
+        <nav aria-label="Разделы">
+          {(
+            [
+              ["home", Home, "Главная"],
+              ["results", Search, "Поиск"],
+              ["library", LibraryBig, "Библиотека"],
+            ] as const
+          ).map(([v, G, label]) => (
+            <button
+              key={v}
+              disabled={saving}
+              aria-current={view === v ? "page" : undefined}
+              onClick={() => {
+                if (v === "library") library();
+                else if (v === "home") home();
+                else {
+                  input.current?.select();
+                  if (view !== "results") {
+                    home();
+                    setView("results");
+                  }
+                }
+              }}
+            >
+              <G />
+              {label}
+              {v === "library" && <small>{items.length}</small>}
+            </button>
+          ))}
+        </nav>
+        <div className="bottom">
+          <button onClick={() => setDialog("settings")}>
+            <SlidersHorizontal />
+            Настройки
+          </button>
+          <span>
+            <HardDrive />
+            Локально
+          </span>
+        </div>
+      </aside>
+      <main className={view}>
+        <div className="wrap">
+          {view === "home" && <h1>Что будем искать?</h1>}
+          <form
+            className="search"
+            onSubmit={(e) => {
+              e.preventDefault();
+              find(query);
+            }}
+          >
+            <Search />
+            <input
+              ref={input}
+              aria-label="Поиск по материалам"
+              placeholder="Поиск по вашим материалам"
+              value={query}
+              disabled={saving}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            {query ? (
+              <button
+                aria-label="Очистить"
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  input.current?.focus();
+                }}
+              >
+                <X />
+              </button>
+            ) : (
+              <kbd>Ctrl K</kbd>
+            )}
+            <button disabled={saving} className="go" aria-label="Найти">
+              <ArrowRight />
+            </button>
+          </form>
+          {view !== "library" && (
+            <div className="tabs">
+              {(Object.keys(modes) as Mode[]).map((m) => (
+                <button
+                  key={m}
+                  aria-pressed={mode === m}
+                  onClick={() => {
+                    setMode(m);
+                    if (view === "results" && query.trim()) find(query, m);
+                  }}
+                >
+                  {modes[m]}
+                </button>
+              ))}
+            </div>
+          )}
+          {!dialog && message}
+          {view === "home" && !!items.length && (
+            <section>
+              <header>
+                <h2>Недавние материалы</h2>
+                <button onClick={() => library()}>
+                  Все материалы
+                  <ChevronRight />
+                </button>
+              </header>
+              <div className="cards">
+                {items.slice(0, 3).map((i) => (
+                  <button key={i.id} onClick={() => library(items, i)}>
+                    <Icon kind={i.kind} />
+                    <b>{i.title}</b>
+                    <small>
+                      {labels[i.kind]} ·{" "}
+                      {new Date(
+                        i.created_at!.replace(" ", "T") + "Z",
+                      ).toLocaleDateString("ru")}
+                    </small>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+          {view === "home" && !items.length && !busy && !error && (
+            <section>
+              <h2>Добавьте первый материал</h2>
+              <div className="choices">
+                <button onClick={() => add()}>
+                  <FilePlus2 />
+                  <span>
+                    Выбрать файл<small>PDF или TXT с компьютера</small>
+                  </span>
+                  <ChevronRight />
+                </button>
+                <button onClick={() => setDialog("note")}>
+                  <NotebookPen />
+                  <span>
+                    Создать заметку<small>Написать или вставить текст</small>
+                  </span>
+                  <ChevronRight />
+                </button>
+              </div>
+            </section>
+          )}
+          {view === "home" && !!history.length && (
+            <section>
+              <header>
+                <h2>Последние запросы</h2>
+                <button onClick={() => remember([])}>Очистить</button>
+              </header>
+              {history.map((q) => (
+                <button className="recent" key={q} onClick={() => find(q)}>
+                  <History />
+                  <span>{q}</span>
+                  <ArrowUpLeft />
+                </button>
+              ))}
+            </section>
+          )}
+          {view !== "home" && (
+            <>
+              <header>
+                <h1>
+                  {view === "library"
+                    ? "Библиотека"
+                    : actual
+                      ? "Результаты поиска"
+                      : "Поиск"}
+                </h1>
+                {view === "library" ? (
+                  <select
+                    aria-label="Тип материала"
+                    value={filter}
+                    onChange={(e) => {
+                      const f = e.target.value;
+                      setFilter(f);
+                      select(items.find((i) => f === "all" || i.kind === f));
+                      read(false);
+                    }}
+                  >
+                    <option value="all">Все материалы</option>
+                    {Object.entries(labels).map(([k, v]) => (
+                      <option key={k} value={k}>
+                        {v}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <small>{actual}</small>
+                )}
+              </header>
+              {!busy && !error && !rows.length && (
+                <p>
+                  {view === "library"
+                    ? "Здесь пока нет материалов."
+                    : actual
+                      ? "Ничего не найдено. Попробуйте другой запрос."
+                      : "Введите запрос или выберите режим поиска."}
+                </p>
+              )}
+              {!!rows.length && (
+                <div className="split">
+                  <div className="list">
+                    {rows.map((i) => (
+                      <button
+                        key={i.id}
+                        aria-pressed={selected?.id === i.id}
+                        onClick={() => {
+                          select(i);
+                          read(false);
+                          setError("");
+                        }}
+                      >
+                        <Icon kind={i.kind} />
+                        <span>
+                          <b>{i.title}</b>
+                          <small>
+                            {labels[i.kind]}
+                            {i.page ? " · стр. " + i.page : ""}
+                          </small>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                  {selected && (
+                    <article key={selected.id}>
+                      <header>
+                        <h2>{selected.title}</h2>
+                        <button
+                          aria-label="Удалить из библиотеки"
+                          onClick={() => setDialog("delete")}
+                        >
+                          <Trash2 />
+                        </button>
+                      </header>
+                      {selected.status !== "ready" && (
+                        <p>
+                          {selected.status === "partial"
+                            ? "На части страниц нет текста."
+                            : "В PDF нет текстового слоя. Поиск недоступен."}
+                        </p>
+                      )}
+                      {!reading && (
+                        <p className="excerpt">{selected.excerpt}</p>
+                      )}
+                      {reading && selected.kind === "pdf" ? (
+                        <Suspense fallback="Открываем PDF…">
+                          <Pdf id={selected.id} start={selected.page || 1} />
+                        </Suspense>
+                      ) : reading ? (
+                        <p className="excerpt">{selected.note}</p>
+                      ) : (
+                        <button
+                          className="open"
+                          onClick={() => {
+                            if (selected.kind === "pdf") read(true);
+                            else
+                              void run("Открываем текст…", async () => {
+                                const id = generation.current;
+                                const item = await request<Item>("material", {
+                                  id: selected.id,
+                                });
+                                if (generation.current === id) {
+                                  select(item);
+                                  read(true);
+                                }
+                              });
+                          }}
+                        >
+                          <BookOpen />
+                          {selected.page
+                            ? "Открыть на странице " + selected.page
+                            : "Открыть материал"}
+                        </button>
+                      )}
+                    </article>
+                  )}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </main>
+      <dialog
+        ref={modal}
+        onCancel={() => setDialog(null)}
+        aria-labelledby="heading"
+      >
+        <header>
+          <h2 id="heading">
+            {dialog &&
+              {
+                add: "Добавить материал",
+                note: "Новая заметка",
+                delete: "Удалить из библиотеки?",
+                settings: "Настройки",
+              }[dialog]}
+          </h2>
+          <button aria-label="Закрыть" onClick={() => setDialog(null)}>
+            <X />
+          </button>
+        </header>
+        {dialog === "add" && (
+          <>
+            <button className="action" onClick={() => add()}>
+              <FilePlus2 />
+              Выбрать PDF или TXT
+            </button>
+            <button className="action" onClick={() => setDialog("note")}>
+              <NotebookPen />
+              Создать заметку
+            </button>
+            <p>
+              Файлы остаются на месте. Memora хранит путь и извлечённый текст на
+              этом компьютере.
+            </p>
+          </>
+        )}
+        {dialog === "note" && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              add(new FormData(e.currentTarget));
+            }}
+          >
+            <input
+              name="title"
+              aria-label="Название"
+              placeholder="Название (необязательно)"
+            />
+            <textarea
+              name="text"
+              required
+              aria-label="Текст заметки"
+              placeholder="Текст заметки"
+              rows={7}
+            />
+            <button className="primary" disabled={saving}>
+              Сохранить
+            </button>
+          </form>
+        )}
+        {dialog === "delete" && selected && (
+          <>
+            <p>
+              «{selected.title}» исчезнет из поиска.{" "}
+              {selected.kind === "note"
+                ? "Восстановить заметку будет нельзя."
+                : "Исходный файл останется на диске."}
+            </p>
+            <button
+              className="danger"
+              disabled={saving}
+              onClick={() =>
+                void run("Удаляем…", async () => {
+                  await request("delete", { id: selected.id });
+                  setDialog(null);
+                  library(await refresh());
+                })
+              }
+            >
+              Удалить
+            </button>
+          </>
+        )}
+        {dialog === "settings" && (
+          <>
+            <label>
+              Режим следующего поиска{" "}
+              <select
+                value={mode}
+                onChange={(e) => setMode(e.target.value as Mode)}
+              >
+                {Object.entries(modes).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p>
+              Запросы и настройки хранятся до закрытия окна. Поиск выполняется
+              на компьютере.
+            </p>
+            <button
+              className="action"
+              disabled={!history.length}
+              onClick={() => remember([])}
+            >
+              Очистить историю запросов
+            </button>
+          </>
+        )}
+        {dialog && message}
+      </dialog>
+    </>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);

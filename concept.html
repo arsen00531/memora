@@ -1,0 +1,74 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><title>Memora · Концепция</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f9;color:#202538;font:15px/1.55 "Segoe UI",sans-serif}main{max-width:1220px;margin:5vh auto;padding:0 4vw}header,nav,footer{display:flex;align-items:center;gap:12px}header{justify-content:space-between}strong{font-size:23px;letter-spacing:-1px}i{color:#5850cb;font-style:normal}small,footer{color:#697084;font-size:13px}nav{margin:36px 0 22px;gap:4px}button{cursor:pointer;font:inherit;color:inherit;border:0;border-radius:10px;background:transparent;padding:10px 18px}button:hover{background:#e8eaf2}button.active{background:#252941;color:white}section{display:grid;grid-template-columns:39% 61%;background:white;border:1px solid #dfe2eb;border-radius:19px;overflow:hidden;min-height:450px}aside{padding:18px;border-right:1px solid #e6e8f0}article{padding:32px 38px}aside button{display:block;width:100%;text-align:left;padding:16px;margin:4px 0}aside button.on{background:#efeeff;color:#413aaa}small{display:block}h2{font-size:23px;line-height:1.3;margin:10px 0 22px}blockquote{margin:24px 0;padding:20px 24px;background:#f8f8fb;border-left:3px solid #857ce4;line-height:1.85}mark{background:#e4e0ff;color:inherit}article button{background:#eeedff;color:#463bb4}footer{margin:18px 0 32px}.query{background:white;border:1px solid #dfe2eb;border-radius:14px;padding:17px 24px;margin-bottom:16px;font-size:18px}.query i{margin-right:15px}p{line-height:1.8}@media(max-width:760px){section{display:block}article{padding:22px}nav button{padding:10px}header small{max-width:50%}}
+
+dialog{width:min(510px,90vw);border:0;border-radius:20px;padding:26px;color:inherit;box-shadow:0 24px 90px #17153335}dialog::backdrop{background:#1c224354;backdrop-filter:blur(4px)}
+textarea,input{font:inherit;width:100%;padding:14px;border:1px solid #dfe2eb;border-radius:12px;resize:vertical;margin:12px 0;outline-color:#6658e8;box-sizing:border-box}
+.actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}.primary{background:#584acb;color:white}.primary:hover{background:#4536af}article,aside{min-width:0;overflow-wrap:anywhere}blockquote{white-space:pre-wrap}nav{flex-wrap:wrap}#tabs{display:flex;flex-wrap:wrap}nav>.primary{margin-left:auto}
+</style>
+<main><header><strong><i>◈</i> Memora</strong><small>Концепция для Windows · Вымышленные данные</small></header>
+<nav><div id="tabs"></div><button class="primary" onclick="capture()">＋ Быстрая заметка</button></nav>
+<dialog id="entry"><form id="form"><h2 id="heading"></h2>
+<textarea id="bodyText" aria-label="Текст заметки" rows="6" placeholder="Напиши мысль или вставь текст…" required></textarea>
+<input id="labelText" aria-label="Название категории" maxlength="50" required>
+<small id="hint"></small><div class="actions"><button type="button" onclick="el('entry').close()">Отмена</button><button class="primary">Сохранить</button></div></form></dialog><div class="query" id="query"></div><section><aside id="list"></aside><article id="reader"></article></section>
+<footer>Демо · Используй тестовый текст. Заметки и названия сбросятся при перезагрузке. Категории определяются по словам. Поиск и чат показывают готовый пример.</footer></main>
+<script>
+const docs=[
+['Лекции по базам данных','PDF · стр. 47','Индексы и скорость записи','При добавлении строки СУБД обновляет и таблицу, и связанные с ней индексы. Поэтому <mark>дополнительные индексы могут замедлять вставку</mark>, хотя и ускоряют поиск.'],
+['Замеры загрузки данных','Заметка · 12 ноября','Тест на 100 000 строк','В тестовой таблице загрузка заняла 4 секунды без вторичных индексов и <mark>7 секунд с тремя индексами</mark>. Условия теста одинаковые.'],
+['Практикум по SQL','DOCX · раздел 3','План выполнения запроса','Сравните планы выполнения одного запроса до и после создания индекса. Запишите, как изменилось <mark>время чтения</mark> данных.']]
+let mode=0,doc=0
+const el=id=>document.getElementById(id)
+const names=['Базы данных','Диплом','Дизайн','Прочее']
+const groups=[0,0,0]
+const escapeText=t=>t.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+function classify(t){
+ if(/диплом|вкр|защит|руководител/iu.test(t))return 1
+ if(/дизайн|макет|figma|цвет|шрифт/iu.test(t))return 2
+ if(/sql|индекс|баз[аы] данных|таблиц/iu.test(t))return 0
+ return 3
+}
+let editing=null
+function capture(group=null){
+ editing=group
+ const note=group===null
+ el('heading').textContent=note?'Быстрая заметка':'Переименовать категорию'
+ el('bodyText').hidden=el('bodyText').disabled=!note
+ el('labelText').hidden=el('labelText').disabled=note
+ el('bodyText').value=''
+ el('labelText').value=note?'':names[group]
+ el('hint').textContent=note?'Ctrl + Enter для сохранения. Категория появится автоматически. В демо текст исчезнет после перезагрузки.':'Название изменится для всех материалов этой категории.'
+ el('entry').showModal()
+ el(note?'bodyText':'labelText').focus()
+}
+el('bodyText').onkeydown=e=>{if(e.ctrlKey&&e.key==='Enter'){e.preventDefault();el('form').requestSubmit()}}
+el('form').onsubmit=e=>{
+ e.preventDefault()
+ const note=editing===null
+ const t=el(note?'bodyText':'labelText').value
+ if(!t.trim()){el('hint').textContent='Введи текст.';return}
+ if(note){
+ const title=t.trim().split(/\r?\n/)[0]
+ docs.push([escapeText(title.slice(0,55)+(title.length>55?'…':'')),'Заметка · сейчас','',escapeText(t)])
+ groups.push(classify(t))
+ }else{
+ if(names.some((v,i)=>i!==editing&&v.toLowerCase()===t.trim().toLowerCase())){el('hint').textContent='Такое название уже есть.';return}
+ names[editing]=t.trim()
+ }
+ el('entry').close()
+ show(1,note?docs.length-1:doc)
+}
+function show(m,d=0){
+mode=m;doc=d
+el('tabs').innerHTML=['Поиск','Библиотека','Чат'].map((t,j)=>'<button class="'+(m===j?'active':'')+'" onclick="show('+j+')">'+t+'</button>').join('')
+el('query').innerHTML=['<i>⌕</i> Где объяснялось, почему индексы тормозят запись?','Все материалы · '+docs.length,'<i>Вопрос</i> Почему индексы тормозят запись? Есть ли пример?'][m]
+el('list').innerHTML='<small>'+['НАЙДЕНО В ТРЁХ МАТЕРИАЛАХ','МАТЕРИАЛЫ','ИСТОЧНИКИ ОТВЕТА'][m]+'</small>'+docs.slice(0,m===2?2:m===1?docs.length:3).map((a,j)=>'<button class="'+(j===d?'on':'')+'" onclick="show(mode,'+j+')"><b>'+a[0]+'</b><small>'+a[1]+(m===1?' · '+escapeText(names[groups[j]]):'')+'</small>'+(m===0?a[2]:'')+'</button>').join('')
+let a=docs[d]
+el('reader').innerHTML=(m===2?'<small>ПРИМЕР ОТВЕТА</small><p>При вставке строки нужно обновить ещё и индексы <button onclick="show(2,0)">[1]</button>. В твоём тесте три индекса увеличили время загрузки со 4 до 7 секунд <button onclick="show(2,1)">[2]</button>. Это результат одного замера.</p>':'')+'<small>'+a[0]+' · '+a[1]+'</small><h2>'+a[2]+'</h2><blockquote>'+a[3]+'</blockquote>'+(m===2?'<button onclick="show(1,doc)">К материалу</button>':d<2?'<button onclick="show(2,doc)">Обсудить два источника →</button>':'<button onclick="show(mode,0)">Похожий материал · Лекции →</button>')
+if(m===1){
+ if(d>=3)el('reader').querySelector('button').remove()
+ el('reader').insertAdjacentHTML('beforeend','<hr style="border:0;border-top:1px solid #eee;margin:26px 0"><small>АВТОМАТИЧЕСКАЯ КАТЕГОРИЯ</small><p>'+escapeText(names[groups[d]])+' <button onclick="capture(groups[doc])">Переименовать</button></p>')
+}
+}show(0)
+</script></html>

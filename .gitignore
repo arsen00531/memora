@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+.pytest_cache/
+/models/
+
+/.tools/
+/node_modules/
+/dist/
+/build/
+/src-tauri/target/
+/src-tauri/gen/

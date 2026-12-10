@@ -1,0 +1,35 @@
+import { invoke } from "@tauri-apps/api/core";
+export type Item = {
+  id: string;
+  title: string;
+  kind: "note" | "txt" | "pdf";
+  status: string;
+  excerpt?: string;
+  page?: number;
+  created_at?: string;
+  note?: string;
+  empty_pages?: number[];
+};
+export type Result = { hits: Item[]; mode: string; warning?: string };
+export const request = <T>(op: string, args: object = {}) =>
+  invoke<T>("request", { op, args });
+export const labels = { pdf: "PDF", txt: "TXT", note: "Заметка" };
+export function errorText(error: unknown) {
+  return (
+    (
+      {
+        FileNotFoundError:
+          "Источник недоступен. Проверьте, где находится файл.",
+        PermissionError: "Не удалось получить доступ к файлу.",
+        encrypted_pdf: "PDF защищён паролем. Добавьте незашифрованную копию.",
+        invalid_pdf: "Не удалось прочитать PDF.",
+        invalid_encoding: "Не удалось определить кодировку текста.",
+        empty_text: "В файле нет текста.",
+        invalid_note: "Введите текст заметки.",
+        query_too_long: "Сократите запрос до 4096 символов.",
+        engine: "Нет связи с поисковым ядром. Повторите действие.",
+        unsupported_format: "Можно добавить PDF или TXT.",
+      } as Record<string, string>
+    )[String(error)] ?? "Не удалось выполнить действие. Повторите попытку."
+  );
+}
