@@ -19,9 +19,33 @@ CREATE TABLE IF NOT EXISTS fragments(
     body TEXT NOT NULL, UNIQUE(material_id, ordinal)
 );
 CREATE VIRTUAL TABLE IF NOT EXISTS lex USING fts5(title, body, tokenize='unicode61');
+CREATE INDEX IF NOT EXISTS fragments_by_material ON fragments(material_id,id);
 CREATE TRIGGER IF NOT EXISTS remove_lex AFTER DELETE ON fragments BEGIN
     DELETE FROM lex WHERE rowid=old.id;
 END;
+CREATE TABLE IF NOT EXISTS folders(
+    id TEXT PRIMARY KEY, path TEXT NOT NULL, path_key TEXT UNIQUE, identity TEXT,
+    online INTEGER DEFAULT 0, issue TEXT, scanned TEXT
+);
+CREATE TABLE IF NOT EXISTS folder_files(
+    folder TEXT REFERENCES folders(id) ON DELETE CASCADE,
+    material TEXT REFERENCES materials(id) ON DELETE CASCADE,
+    stamp TEXT NOT NULL, PRIMARY KEY(folder,material)
+);
+CREATE INDEX IF NOT EXISTS by_material ON folder_files(material);
+CREATE TABLE IF NOT EXISTS managed(
+    material TEXT PRIMARY KEY REFERENCES materials(id) ON DELETE CASCADE
+);
+CREATE VIEW IF NOT EXISTS available AS
+    SELECT m.* FROM materials m WHERE NOT EXISTS(
+        SELECT 1 FROM managed WHERE material=m.id
+    ) OR EXISTS(
+        SELECT 1 FROM folder_files l JOIN folders s ON s.id=l.folder
+        WHERE l.material=m.id AND s.online=1
+    );
+CREATE TABLE IF NOT EXISTS import_queue(
+    id INTEGER PRIMARY KEY AUTOINCREMENT, path TEXT NOT NULL
+);
 """
 
 
@@ -33,6 +57,7 @@ def default_db():
 class Library:
     def __init__(self, path=None):
         path = Path(path or default_db())
+        self.path = path
         path.parent.mkdir(parents=True, exist_ok=True)
         self.db = sqlite3.connect(path)
         self.db.row_factory = sqlite3.Row
@@ -66,10 +91,18 @@ class Library:
         return self._publish((title or "").strip() or path.stem, path.suffix.lower()[1:],
                              pages, empty, path=str(path), encoding=codec)
 
-    def _publish(self, title, kind, pages, empty, path=None, encoding=None, note=None, edit_id=None):
+    def _publish(self, title, kind, pages, empty, path=None, encoding=None, note=None,
+                 edit_id=None, source=None, vectors=None, job=None, guard=None, moved=None):
         status = "needs_ocr" if len(empty) == len(pages) else "partial" if empty else "ready"
         with self.db as db:
             db.execute("BEGIN IMMEDIATE")
+            if guard:
+                guard()
+            if job is not None and not db.execute(
+                    "DELETE FROM import_queue WHERE id=?", (job,)).rowcount:
+                raise InputError("cancelled")
+            if source and not db.execute("SELECT 1 FROM folders WHERE id=?", (source[0],)).fetchone():
+                raise InputError("cancelled")
             path_key = os.path.normcase(path) if path else None
             if edit_id is not None:
                 row = db.execute("SELECT id FROM materials WHERE id=? AND kind='note'",
@@ -78,13 +111,27 @@ class Library:
                     raise InputError("note_missing")
             else:
                 row = db.execute("SELECT id FROM materials WHERE path_key=?", (path_key,)).fetchone()
+                if not row and source and moved:
+                    row = db.execute("""SELECT m.id FROM materials m JOIN managed a ON a.material=m.id
+                        JOIN folder_files l ON l.material=m.id
+                        WHERE m.id=? AND l.folder=? AND l.stamp=? AND
+                        (SELECT COUNT(*) FROM folder_files WHERE material=m.id)=1""",
+                        (moved, *source)).fetchone()
             key = row["id"] if row else uuid4().hex
             db.execute("""
                 INSERT INTO materials(id,title,kind,path,path_key,note,encoding,status,empty_pages)
                 VALUES (?,?,?,?,?,?,?,?,?)
                 ON CONFLICT(id) DO UPDATE SET title=excluded.title, note=excluded.note, encoding=excluded.encoding,
-                    status=excluded.status, empty_pages=excluded.empty_pages
+                    status=excluded.status, empty_pages=excluded.empty_pages,
+                    path=excluded.path,path_key=excluded.path_key,kind=excluded.kind
             """, (key, title, kind, path, path_key, note, encoding, status, json.dumps(empty)))
+            if source:
+                if not row:
+                    db.execute("INSERT INTO managed VALUES (?)", (key,))
+                db.execute("INSERT OR REPLACE INTO folder_files VALUES (?,?,?)",
+                           (source[0], key, source[1]))
+            elif path:
+                db.execute("DELETE FROM managed WHERE material=?", (key,))
             db.execute("DELETE FROM fragments WHERE material_id=?", (key,))
             ordinal = 0
             for page, text in pages:
@@ -95,12 +142,19 @@ class Library:
                     """, (key, ordinal, page, start, stop, body)).lastrowid
                     db.execute("INSERT INTO lex(rowid,title,body) VALUES(?,?,?)",
                                (fid, normalize(title), normalize(body)))
+                    if vectors:
+                        model, dim, values = vectors
+                        db.execute("INSERT INTO embeddings VALUES (?,?,?,?)",
+                                   (model, fid, dim, values[ordinal]))
                     ordinal += 1
         return dict(id=key, title=title, kind=kind, status=status, fragments=ordinal,
                     empty_pages=empty, encoding=encoding)
 
     def delete(self, material_id):
         with self.db as db:
+            db.execute("BEGIN IMMEDIATE")
+            if db.execute("SELECT 1 FROM folder_files WHERE material=?", (material_id,)).fetchone():
+                raise InputError("folder_managed")
             return db.execute("DELETE FROM materials WHERE id=?", (material_id,)).rowcount == 1
 
     def fragment(self, fragment_id):
@@ -110,7 +164,7 @@ class Library:
     def material(self, material_id):
         row = self.db.execute("""
             SELECT id,title,kind,path,note,encoding,status,empty_pages,created_at
-            FROM materials WHERE id=?
+            FROM available WHERE id=?
         """, (material_id,)).fetchone()
         return dict(row, empty_pages=json.loads(row["empty_pages"])) if row else None
 
@@ -125,7 +179,7 @@ class Library:
             SELECT m.id, m.title, m.kind, m.status, f.id AS fragment_id,
                    f.page, f.body AS excerpt, lex.rank AS score
             FROM lex JOIN fragments f ON f.id=lex.rowid
-                     JOIN materials m ON m.id=f.material_id
+                     JOIN available m ON m.id=f.material_id
             WHERE lex MATCH ? AND rank MATCH 'bm25(2.0,1.0)'
             ORDER BY lex.rank, f.id LIMIT ?
         """, (expression, -1 if limit is None else limit))

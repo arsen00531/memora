@@ -107,6 +107,27 @@ fn call(app: &tauri::AppHandle, op: &str, args: Value) -> Result<Value, String> 
 #[tauri::command]
 async fn request(app: tauri::AppHandle, op: String, args: Value) -> Result<Value, String> {
     tauri::async_runtime::spawn_blocking(move || match op.as_str() {
+        "connect" => match rfd::FileDialog::new().pick_folder() {
+            Some(path) => call(&app, "connect", json!({"path":path})),
+            None => Ok(Value::Null),
+        },
+        "enqueue" => {
+            let tokens = args["tokens"].as_array().ok_or("invalid_operation")?;
+            let paths = {
+                let state = app.state::<Mutex<Pending>>();
+                let mut queue = state.lock().map_err(|_| "engine")?;
+                tokens
+                    .iter()
+                    .map(|token| {
+                        queue
+                            .paths
+                            .remove(&token.as_u64().ok_or("invalid_operation")?)
+                            .ok_or("invalid_operation")
+                    })
+                    .collect::<Result<Vec<_>, _>>()?
+            };
+            call(&app, "enqueue", json!({"paths":paths}))
+        }
         "pick" => match rfd::FileDialog::new()
             .add_filter("PDF, TXT", &["pdf", "txt"])
             .pick_files()
@@ -114,24 +135,18 @@ async fn request(app: tauri::AppHandle, op: String, args: Value) -> Result<Value
             Some(paths) => register(&app, paths).map(Value::Array),
             None => Ok(json!([])),
         },
-        "consume" | "discard" => {
+        "discard" => {
             let token = args["token"].as_u64().ok_or("invalid_operation")?;
-            let path = app
-                .state::<Mutex<Pending>>()
+            app.state::<Mutex<Pending>>()
                 .lock()
                 .map_err(|_| "engine")?
                 .paths
                 .remove(&token)
                 .ok_or("invalid_operation")?;
-            if op == "discard" {
-                return Ok(Value::Null);
-            }
-            if path.is_dir() {
-                return Err("unsupported_format".into());
-            }
-            call(&app, "import", json!({"path":path}))
+            Ok(Value::Null)
         }
-        "list" | "material" | "search" | "note" | "edit" | "delete" => call(&app, &op, args),
+        "list" | "material" | "search" | "note" | "edit" | "delete" | "status" | "disconnect"
+        | "rescan" | "cancel" | "dismiss" => call(&app, &op, args),
         _ => Err("invalid_operation".into()),
     })
     .await

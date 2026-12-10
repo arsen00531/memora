@@ -566,3 +566,88 @@ textarea {
 article header h2 {
   min-width: 0;
 }
+.work,
+.tools,
+.folderLine {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.work {
+  padding: 10px 14px;
+  background: #f6f4ff;
+  border-radius: 10px;
+  color: #5033af;
+  margin: 12px 0;
+}
+.work span,
+.folderLine > div {
+  flex: 1;
+  min-width: 0;
+}
+.work small,
+.folderLine small,
+.source small {
+  margin-top: 5px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.work small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.work button,
+.tools button {
+  font-size: 13px;
+  flex-shrink: 0;
+}
+.tools {
+  flex-wrap: wrap;
+}
+.sources .primary {
+  margin: 0;
+  width: auto;
+  flex: 1;
+}
+.sources .tools {
+  margin: 20px 0 12px;
+}
+.sources .tools button:not(.primary):not(.danger) {
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+dialog:has(.sources) {
+  width: min(540px, 94vw);
+}
+.source {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.source > small {
+  margin-left: 31px;
+  color: #257158;
+}
+.source .warning {
+  color: #98510a;
+}
+.folderLine > svg {
+  color: var(--accent);
+}
+.folderLine button {
+  color: var(--muted);
+}
+.spin {
+  animation: rotate 1.4s linear infinite;
+}
+@keyframes rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}

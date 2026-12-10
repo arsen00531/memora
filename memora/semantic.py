@@ -145,7 +145,9 @@ class Retrieval:
                     (model, row["id"], dim, vec.tobytes()) for row, vec in zip(batch, vectors)
                 ])
                 count += len(batch)
-            rows = db.execute("SELECT fragment_id,vector FROM embeddings WHERE model=? AND dim=?",
+            rows = db.execute("""SELECT fragment_id,vector FROM embeddings e
+                              JOIN fragments f ON f.id=e.fragment_id
+                              JOIN available a ON a.id=f.material_id WHERE model=? AND dim=?""",
                               (model, dim))
             self.index.rebuild((key, np.frombuffer(blob, "<f4")) for key, blob in rows)
             stamp = self.stamp()
@@ -173,7 +175,7 @@ class Retrieval:
         keys = [fid for fid, _ in ranked]
         rows = self.lib.db.execute(f"""
             SELECT m.id,m.title,m.kind,m.status,f.id AS fragment_id,f.page,f.body AS excerpt
-            FROM fragments f JOIN materials m ON m.id=f.material_id
+            FROM fragments f JOIN available m ON m.id=f.material_id
             WHERE f.id IN ({','.join('?' for _ in keys)})
         """, keys)
         by_id = {r["fragment_id"]: dict(r) for r in rows}

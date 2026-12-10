@@ -3,23 +3,43 @@ import argparse
 import json
 import logging
 import sys
+import threading
 from pathlib import Path
 
 from .core import Library, InputError
+from .background import Background
 
 
 class Worker:
     def __init__(self, library):
         self.lib = library
         self.retrieval = None
+        self.encoder = None
+        self.lock = threading.Lock()
+        self.background = Background(library, self.get_encoder)
+
+    def get_encoder(self):
+        with self.lock:
+            if self.encoder is None:
+                try:
+                    from .semantic import Encoder
+                    self.encoder = Encoder("small-int8")
+                except (ImportError, OSError):
+                    return None
+            return self.encoder
 
     def dispatch(self, op, args):
+        if op in ("status", "connect", "disconnect", "rescan", "enqueue", "cancel", "dismiss"):
+            return self.background.command(op, args)
         if op == "list":
             return [dict(row) for row in self.lib.db.execute("""
                 SELECT id,title,kind,status,created_at,
+                  EXISTS(SELECT 1 FROM folder_files WHERE material=a.id) AS linked,
+                  (SELECT MIN(id) FROM fragments WHERE material_id=a.id) AS version,
                   (SELECT substr(body,1,160) FROM fragments
-                   WHERE material_id=materials.id ORDER BY ordinal LIMIT 1) AS excerpt
-                FROM materials ORDER BY created_at DESC,rowid DESC
+                   WHERE material_id=a.id ORDER BY ordinal LIMIT 1) AS excerpt
+                FROM available a ORDER BY created_at DESC,
+                (SELECT rowid FROM materials WHERE id=a.id) DESC
             """)]
         if op == "import":
             return self.lib.add_file(args["path"])
@@ -46,12 +66,12 @@ class Worker:
             mode = args.get("mode", "semantic")
             if mode != "fts5":
                 if self.retrieval is None:
-                    try:
-                        from .semantic import Encoder, Retrieval
-                        self.retrieval = Retrieval(self.lib, Encoder("small-int8"))
-                    except (ImportError, OSError):
+                    encoder = self.get_encoder()
+                    if not encoder:
                         return dict(mode="fts5", warning="model_unavailable",
                                     hits=self.lib.search(query))
+                    from .semantic import Retrieval
+                    self.retrieval = Retrieval(self.lib, encoder)
                 return dict(mode=mode, hits=self.retrieval.search(query, mode))
             return dict(mode=mode, hits=self.lib.search(query))
         raise InputError("invalid_operation")
@@ -80,5 +100,9 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
     with Library(options.db) as library:
         worker = Worker(library)
-        for line in sys.stdin:
-            print(worker.reply(line), flush=True)
+        worker.background.start()
+        try:
+            for line in sys.stdin:
+                print(worker.reply(line), flush=True)
+        finally:
+            worker.background.close()

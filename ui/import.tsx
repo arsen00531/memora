@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { Files } from "lucide-react";
-import { request, errorText, type Item } from "./api";
+import { request } from "./api";
 
 export type Entry = { token: number; name: string };
 export function DropTarget({
@@ -45,20 +45,4 @@ export function DropTarget({
       Отпустите PDF или TXT, чтобы добавить в библиотеку
     </div>
   ) : null;
-}
-export async function importFiles(
-  entries: Entry[],
-  progress: (text: string) => void,
-) {
-  const errors: string[] = [];
-  let last: Item | undefined;
-  for (const [index, entry] of entries.entries()) {
-    progress(`Импортируем ${index + 1} из ${entries.length} · ${entry.name}`);
-    try {
-      last = await request<Item>("consume", { token: entry.token });
-    } catch (err) {
-      errors.push(entry.name + " — " + errorText(err));
-    }
-  }
-  return { last, errors };
 }

@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import {
   Home,
   LibraryBig,
+  FolderOpen,
   Search,
   Plus,
   FilePlus2,
@@ -25,7 +26,8 @@ import "@fontsource-variable/inter/index.css";
 import "./style.css";
 import logo from "../logo.svg";
 import { request, labels, errorText, type Item, type Result } from "./api";
-import { DropTarget, importFiles, type Entry } from "./import";
+import { DropTarget, type Entry } from "./import";
+import { ActivityBar, Folders, useActivity } from "./Folders";
 const Pdf = lazy(() => import("./Pdf"));
 const modes = { semantic: "По смыслу", fts5: "По словам", hybrid: "Смешанный" };
 type Mode = keyof typeof modes;
@@ -50,12 +52,46 @@ function App() {
   const [error, setError] = useState("");
   const [filter, setFilter] = useState("all");
   const [dialog, setDialog] = useState<
-    "add" | "note" | "edit" | "delete" | "settings" | "import" | null
+    | "add"
+    | "note"
+    | "edit"
+    | "delete"
+    | "settings"
+    | "import"
+    | "folders"
+    | null
   >(null);
   const [reading, read] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const modal = useRef<HTMLDialogElement>(null);
   const generation = useRef(0);
+  const { status, failed } = useActivity(async () => {
+    const id = generation.current;
+    const list = await request<Item[]>("list");
+    if (id !== generation.current) return false;
+    setItems(list);
+    const live = new Map(list.map((i) => [i.id, i]));
+    const changed = new Set(
+      items
+        .filter((i) => live.get(i.id)?.version !== i.version)
+        .map((i) => i.id),
+    );
+    const keep = (i: Item) => live.has(i.id) && !changed.has(i.id);
+    if (view === "results" && hits.some((i) => !keep(i))) {
+      setHits((prev) => prev.filter(keep));
+      setActual("Библиотека изменилась. Повторите поиск.");
+    }
+    if (selected && !keep(selected)) {
+      select(view === "library" ? live.get(selected.id) : hits.find(keep));
+      read(false);
+    } else if (view === "library" && !reading && !dialog) {
+      select(
+        (selected && live.get(selected.id)) ||
+          list.find((i) => filter === "all" || i.kind === filter),
+      );
+    }
+    return true;
+  });
   const rows =
     view === "results"
       ? hits
@@ -138,15 +174,7 @@ function App() {
       try {
         const batch = entries ?? (await request<Entry[]>("pick"));
         if (!batch.length) return;
-        const { last, errors } = await importFiles(batch, setBusy);
-        if (last) {
-          const list = await refresh();
-          library(
-            list,
-            list.find((i) => i.id === last.id),
-          );
-        }
-        if (errors.length) setError(errors.join("\n"));
+        await request("enqueue", { tokens: batch.map((i) => i.token) });
       } finally {
         setDialog(null);
       }
@@ -231,6 +259,15 @@ function App() {
               {v === "library" && <small>{items.length}</small>}
             </button>
           ))}
+          <button disabled={saving} onClick={() => setDialog("folders")}>
+            <FolderOpen />
+            Папки
+            <small>
+              {status.folders.some((f) => f.issue)
+                ? "!"
+                : status.folders.length}
+            </small>
+          </button>
         </nav>
         <div className="bottom">
           <button onClick={() => setDialog("settings")}>
@@ -297,6 +334,12 @@ function App() {
             </div>
           )}
           {!dialog && message}
+          {failed && (
+            <p role="status">
+              Не удалось обновить библиотеку. Повторяем подключение…
+            </p>
+          )}
+          <ActivityBar status={status} fail={setError} />
           {view === "home" && !!items.length && (
             <section>
               <header>
@@ -322,27 +365,33 @@ function App() {
               </div>
             </section>
           )}
-          {view === "home" && !items.length && !busy && !error && (
-            <section>
-              <h2>Добавьте первый материал</h2>
-              <div className="choices">
-                <button onClick={() => add()}>
-                  <FilePlus2 />
-                  <span>
-                    Выбрать файлы<small>Или перетащите PDF и TXT в окно</small>
-                  </span>
-                  <ChevronRight />
-                </button>
-                <button onClick={() => setDialog("note")}>
-                  <NotebookPen />
-                  <span>
-                    Создать заметку<small>Написать или вставить текст</small>
-                  </span>
-                  <ChevronRight />
-                </button>
-              </div>
-            </section>
-          )}
+          {view === "home" &&
+            !items.length &&
+            !busy &&
+            !error &&
+            !status.pending &&
+            !status.scanning && (
+              <section>
+                <h2>Добавьте первый материал</h2>
+                <div className="choices">
+                  <button onClick={() => add()}>
+                    <FilePlus2 />
+                    <span>
+                      Выбрать файлы
+                      <small>Или перетащите PDF и TXT в окно</small>
+                    </span>
+                    <ChevronRight />
+                  </button>
+                  <button onClick={() => setDialog("note")}>
+                    <NotebookPen />
+                    <span>
+                      Создать заметку<small>Написать или вставить текст</small>
+                    </span>
+                    <ChevronRight />
+                  </button>
+                </div>
+              </section>
+            )}
           {view === "home" && !!history.length && (
             <section>
               <header>
@@ -437,12 +486,22 @@ function App() {
                             Изменить
                           </button>
                         )}
-                        <button
-                          aria-label="Удалить из библиотеки"
-                          onClick={() => setDialog("delete")}
-                        >
-                          <Trash2 />
-                        </button>
+                        {items.find((i) => i.id === selected.id)?.linked ? (
+                          <button
+                            title="Управление источником"
+                            onClick={() => setDialog("folders")}
+                          >
+                            <FolderOpen />
+                            Папки
+                          </button>
+                        ) : (
+                          <button
+                            aria-label="Удалить из библиотеки"
+                            onClick={() => setDialog("delete")}
+                          >
+                            <Trash2 />
+                          </button>
+                        )}
                       </header>
                       {selected.status !== "ready" && (
                         <p>
@@ -507,6 +566,7 @@ function App() {
                 note: "Новая заметка",
                 edit: "Редактирование заметки",
                 import: "Импорт материалов",
+                folders: "Подключённые папки",
                 delete: "Удалить из библиотеки?",
                 settings: "Настройки",
               }[dialog]}
@@ -519,6 +579,7 @@ function App() {
             <X />
           </button>
         </header>
+        {dialog === "folders" && <Folders status={status} fail={setError} />}
         {dialog === "add" && (
           <>
             <button className="action" onClick={() => add()}>
@@ -528,6 +589,10 @@ function App() {
             <button className="action" onClick={() => setDialog("note")}>
               <NotebookPen />
               Создать заметку
+            </button>
+            <button className="action" onClick={() => setDialog("folders")}>
+              <FolderOpen />
+              Подключить папку
             </button>
             <p>
               Можно выбрать несколько файлов или перетащить их в главное окно.

@@ -1,6 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
 export type Item = {
   id: string;
+  linked?: number;
+  version?: number;
   title: string;
   kind: "note" | "txt" | "pdf";
   status: string;
@@ -26,6 +28,9 @@ export function errorText(error: unknown) {
         invalid_encoding: "Не удалось определить кодировку текста.",
         empty_text: "В файле нет текста.",
         invalid_note: "Введите текст заметки.",
+        invalid_folder: "Выберите отдельную папку, а не весь диск.",
+        folder_managed:
+          "Этот файл отслеживается. Управляйте источником в разделе «Папки».",
         note_missing:
           "Заметка больше не доступна. Скопируйте текст перед закрытием.",
         query_too_long: "Сократите запрос до 4096 символов.",
