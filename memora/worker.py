@@ -8,11 +8,13 @@ from pathlib import Path
 
 from .core import Library, InputError
 from .background import Background
+from .organization import initialize, rename
 
 
 class Worker:
     def __init__(self, library):
         self.lib = library
+        initialize(library.db)
         self.retrieval = None
         self.encoder = None
         self.lock = threading.Lock()
@@ -31,22 +33,39 @@ class Worker:
     def dispatch(self, op, args):
         if op in ("status", "connect", "disconnect", "rescan", "enqueue", "cancel", "dismiss"):
             return self.background.command(op, args)
+        if op == "rename_category":
+            return rename(self.lib.db, args["id"], args["name"])
+        if op == "related":
+            model = self.get_encoder()
+            if not model:
+                return dict(hits=[], warning="model_unavailable")
+            from .organization import related
+            return related(self.lib, model, args["id"])
         if op in ("list", "recent"):
             return [dict(row) for row in self.lib.db.execute("""
-                SELECT id,title,kind,status,created_at,
+                SELECT a.id,title,kind,status,created_at,
+                  x.category AS category_id, COALESCE(c.custom,c.original) AS category,
+                  x.confidence AS confidence,
                   EXISTS(SELECT 1 FROM folder_files WHERE material=a.id) AS linked,
                   (SELECT MIN(id) FROM fragments WHERE material_id=a.id) AS version,
                   (SELECT substr(body,1,160) FROM fragments
                    WHERE material_id=a.id ORDER BY ordinal LIMIT 1) AS excerpt
-                FROM available a ORDER BY created_at DESC,
+                FROM available a LEFT JOIN assignments x ON x.material=a.id
+                LEFT JOIN categories c ON c.id=x.category ORDER BY created_at DESC,
                 (SELECT rowid FROM materials WHERE id=a.id) DESC LIMIT ?
             """, (5 if op == "recent" else -1,))]
         if op == "import":
-            return self.lib.add_file(args["path"])
+            result = self.lib.add_file(args["path"])
+            self.background.wake.set()
+            return result
         if op == "note":
-            return self.lib.add_note(args["text"], args.get("title"))
+            result = self.lib.add_note(args["text"], args.get("title"))
+            self.background.wake.set()
+            return result
         if op == "edit":
-            return self.lib.edit_note(args["id"], args["text"], args.get("title"))
+            result = self.lib.edit_note(args["id"], args["text"], args.get("title"))
+            self.background.wake.set()
+            return result
         if op == "delete":
             return self.lib.delete(args["id"])
         if op in ("material", "source"):

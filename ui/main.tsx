@@ -40,6 +40,7 @@ import logo from "../logo.svg";
 import { request, labels, errorText, type Item, type Result } from "./api";
 import { DropTarget, type Entry } from "./import";
 import { ActivityBar, Folders, useActivity } from "./Folders";
+import { Category, Related } from "./Organization";
 const Pdf = lazy(() => import("./Pdf"));
 const modes = { semantic: "По смыслу", fts5: "По словам", hybrid: "Смешанный" };
 type Mode = keyof typeof modes;
@@ -63,6 +64,16 @@ function App() {
   const [busy, setBusy] = useState("Подключаем библиотеку…");
   const [error, setError] = useState("");
   const [filter, setFilter] = useState("all");
+  const [topic, setTopic] = useState("all");
+  const matches = (item: Item, type = filter, key = topic) =>
+    (type === "all" || item.kind === type) &&
+    (key === "all" || (item.category_id || "none") === key);
+  const categories = new Map<string, string>();
+  for (const item of items)
+    categories.set(
+      item.category_id || "none",
+      item.category || "Без категории",
+    );
   const [dialog, setDialog] = useState<
     | "add"
     | "note"
@@ -98,21 +109,20 @@ function App() {
       setHits((prev) => prev.filter(keep));
       setActual("Библиотека изменилась. Повторите поиск.");
     }
-    if (selected && !keep(selected)) {
-      select(view === "library" ? live.get(selected.id) : hits.find(keep));
+    if (view === "library") {
+      const current = selected && live.get(selected.id);
+      if (!current || !matches(current) || !keep(current)) {
+        select(list.find((i) => matches(i)));
+        read(false);
+      } else if (!reading && !dialog) select(current);
+    } else if (selected && !keep(selected)) {
+      select(hits.find(keep));
       read(false);
-    } else if (view === "library" && !reading && !dialog) {
-      select(
-        (selected && live.get(selected.id)) ||
-          list.find((i) => filter === "all" || i.kind === filter),
-      );
     }
     return true;
   });
-  const rows =
-    view === "results"
-      ? hits
-      : items.filter((i) => filter === "all" || i.kind === filter);
+  const rows = view === "results" ? hits : items.filter((i) => matches(i));
+  const detail = items.find((i) => i.id === selected?.id);
   async function run(label: string, fn: () => Promise<void>) {
     const id = ++generation.current;
     setBusy(label);
@@ -143,6 +153,7 @@ function App() {
     home();
     setView("library");
     setFilter("all");
+    setTopic("all");
     select(item);
   }
   useEffect(() => {
@@ -486,7 +497,7 @@ function App() {
           )}
           {view !== "home" && (
             <>
-              <header>
+              <header className="libraryHead">
                 <h1>
                   {view === "library"
                     ? "Библиотека"
@@ -495,23 +506,47 @@ function App() {
                       : "Поиск"}
                 </h1>
                 {view === "library" ? (
-                  <select
-                    aria-label="Тип материала"
-                    value={filter}
-                    onChange={(e) => {
-                      const f = e.target.value;
-                      setFilter(f);
-                      select(items.find((i) => f === "all" || i.kind === f));
-                      read(false);
-                    }}
-                  >
-                    <option value="all">Все материалы</option>
-                    {Object.entries(labels).map(([k, v]) => (
-                      <option key={k} value={k}>
-                        {v}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="filters">
+                    <select
+                      aria-label="Категория"
+                      value={topic}
+                      onChange={(e) => {
+                        const key = e.target.value;
+                        setTopic(key);
+                        select(items.find((i) => matches(i, filter, key)));
+                        read(false);
+                      }}
+                    >
+                      <option value="all">Все категории</option>
+                      {topic !== "all" && !categories.has(topic) && (
+                        <option value={topic}>Нет материалов</option>
+                      )}
+                      {[...categories]
+                        .sort((a, b) => a[1].localeCompare(b[1], "ru"))
+                        .map(([id, name]) => (
+                          <option key={id} value={id}>
+                            {name}
+                          </option>
+                        ))}
+                    </select>
+                    <select
+                      aria-label="Тип материала"
+                      value={filter}
+                      onChange={(e) => {
+                        const f = e.target.value;
+                        setFilter(f);
+                        select(items.find((i) => matches(i, f)));
+                        read(false);
+                      }}
+                    >
+                      <option value="all">Все материалы</option>
+                      {Object.entries(labels).map(([k, v]) => (
+                        <option key={k} value={k}>
+                          {v}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 ) : (
                   <small>{actual}</small>
                 )}
@@ -519,7 +554,9 @@ function App() {
               {!busy && !error && !rows.length && (
                 <p>
                   {view === "library"
-                    ? "Здесь пока нет материалов."
+                    ? items.length
+                      ? "Нет материалов с такими фильтрами. Измените категорию или тип."
+                      : "Здесь пока нет материалов."
                     : actual
                       ? "Ничего не найдено. Попробуйте другой запрос."
                       : "Введите запрос или выберите режим поиска."}
@@ -543,6 +580,9 @@ function App() {
                           <b>{i.title}</b>
                           <small>
                             {labels[i.kind]}
+                            {view === "library" && i.category
+                              ? " · " + i.category
+                              : ""}
                             {i.page ? " · стр. " + i.page : ""}
                           </small>
                         </span>
@@ -580,6 +620,7 @@ function App() {
                           </button>
                         )}
                       </header>
+                      {detail && <Category item={detail} refresh={refresh} />}
                       {selected.status !== "ready" && (
                         <p>
                           {selected.status === "partial"
@@ -620,6 +661,19 @@ function App() {
                             : "Открыть материал"}
                         </button>
                       )}
+                      <Related
+                        id={selected.id}
+                        items={items}
+                        open={(item) => {
+                          receive({
+                            item,
+                            query: "",
+                            hits: [],
+                            mode: "semantic",
+                          });
+                          document.querySelector("main")?.scrollTo(0, 0);
+                        }}
+                      />
                     </article>
                   )}
                 </div>

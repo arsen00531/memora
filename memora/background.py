@@ -53,6 +53,7 @@ class Background:
     def __init__(self, library, encoder):
         self.lib = library
         self.encoder = encoder
+        self.prototypes = None
         self.stop = threading.Event()
         self.wake = threading.Event()
         self.current = None
@@ -267,6 +268,12 @@ class Background:
                     for folder in lib.db.execute("SELECT * FROM folders").fetchall():
                         self.scanning = True
                         self.scan(lib, folder)
+                    self.scanning = False
+                    from .organization import analyze
+                    for _ in analyze(lib, self):
+                        self.revision += 1
+                        if self.wake.is_set():
+                            break
                 except Exception as exc:
                     if not self.stop.is_set():
                         self.errors = [dict(name="Memora", code=type(exc).__name__)]

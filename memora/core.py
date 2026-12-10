@@ -43,6 +43,14 @@ CREATE VIEW IF NOT EXISTS available AS
         SELECT 1 FROM folder_files l JOIN folders s ON s.id=l.folder
         WHERE l.material=m.id AND s.online=1
     );
+CREATE TABLE IF NOT EXISTS categories(
+    id TEXT PRIMARY KEY, original TEXT NOT NULL, custom TEXT
+);
+CREATE TABLE IF NOT EXISTS assignments(
+    material TEXT PRIMARY KEY REFERENCES materials(id) ON DELETE CASCADE,
+    fragment INTEGER NOT NULL REFERENCES fragments(id) ON DELETE CASCADE,
+    category TEXT REFERENCES categories(id), confidence REAL NOT NULL, revision TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS import_queue(
     id INTEGER PRIMARY KEY AUTOINCREMENT, path TEXT NOT NULL
 );

@@ -2,6 +2,8 @@ import { invoke } from "@tauri-apps/api/core";
 export type Item = {
   id: string;
   linked?: number;
+  category_id?: string;
+  category?: string;
   version?: number;
   title: string;
   kind: "note" | "txt" | "pdf";
@@ -27,6 +29,7 @@ export function errorText(error: unknown) {
         invalid_pdf: "Не удалось прочитать PDF.",
         invalid_encoding: "Не удалось определить кодировку текста.",
         empty_text: "В файле нет текста.",
+        invalid_category: "Выберите уникальное название от 1 до 48 символов.",
         invalid_note: "Введите текст заметки.",
         invalid_folder: "Выберите отдельную папку, а не весь диск.",
         folder_managed:

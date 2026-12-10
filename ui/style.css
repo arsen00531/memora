@@ -651,3 +651,126 @@ dialog:has(.sources) {
     animation: none;
   }
 }
+.libraryHead,
+.filters,
+.rename {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.filters {
+  max-width: 100%;
+}
+.filters select {
+  max-width: min(240px, 100%);
+  text-overflow: ellipsis;
+}
+.topic {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  border-radius: 8px;
+  background: #f4f1ff;
+  color: #583dbb;
+  font-weight: 520;
+  font-size: 12px;
+  padding: 6px 9px;
+}
+.topic button {
+  padding: 3px;
+}
+.topic svg,
+.rename svg,
+.matchTitle svg {
+  width: 15px;
+  height: 15px;
+}
+.rename label {
+  flex: 1;
+  min-width: 140px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.rename input {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px;
+  color: #23232e;
+  font-size: 14px;
+}
+.rename button {
+  align-self: flex-end;
+  padding: 10px;
+  color: var(--accent);
+}
+.rename small {
+  width: 100%;
+}
+.list small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.related {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+  container-type: inline-size;
+}
+.related h3 {
+  margin: 0 0 12px;
+  font-size: 15px;
+  letter-spacing: -0.25px;
+}
+.related button {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--line);
+  padding: 14px 16px;
+  margin-top: 8px;
+}
+.related button:hover {
+  border-color: #cfc4fa;
+  background: #faf9ff;
+}
+.matchTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #583dbb;
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 10px;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.55;
+  color: #454551;
+}
+.pair small {
+  margin-bottom: 4px;
+}
+.pair > span + span {
+  border-left: 2px solid #e3dcff;
+  padding-left: 14px;
+}
+.pair > span > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+@container (max-width:390px) {
+  .pair {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+}

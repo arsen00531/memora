@@ -151,8 +151,8 @@ async fn request(app: tauri::AppHandle, op: String, args: Value) -> Result<Value
             let _ = app.emit("library-changed", ());
             Ok(result)
         }
-        "list" | "recent" | "material" | "search" | "status" | "disconnect" | "rescan"
-        | "cancel" | "dismiss" => call(&app, &op, args),
+        "rename_category" | "related" | "list" | "recent" | "material" | "search" | "status"
+        | "disconnect" | "rescan" | "cancel" | "dismiss" => call(&app, &op, args),
         _ => Err("invalid_operation".into()),
     })
     .await
