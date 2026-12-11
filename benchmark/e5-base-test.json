@@ -1,0 +1,1984 @@
+{
+  "split": "test",
+  "model": "e5-base:d128750597153bb5987e10b1c3493a34e5a4502a:mean-v1",
+  "window_revision": "passage-512-overlap40-max-v1",
+  "python": "3.12.15",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "load_s": 2.685,
+  "fragments": 140,
+  "index_s": 2.601,
+  "max_passage_tokens": 50,
+  "db_bytes": 892928,
+  "restore_ms": 1.345,
+  "semantic": {
+    "median_ms": 16.734,
+    "p95_ms": 20.356,
+    "metrics": {
+      "exact": {
+        "n": 10,
+        "hits": 10,
+        "hit5": 1.0,
+        "mrr5": 0.95
+      },
+      "all": {
+        "n": 30,
+        "hits": 30,
+        "hit5": 1.0,
+        "mrr5": 0.85
+      },
+      "paraphrase": {
+        "n": 10,
+        "hits": 10,
+        "hit5": 1.0,
+        "mrr5": 0.7833
+      },
+      "contrast": {
+        "n": 10,
+        "hits": 10,
+        "hit5": 1.0,
+        "mrr5": 0.8167
+      }
+    },
+    "pdf_top1": [
+      5,
+      10
+    ],
+    "negatives_with_hits": [
+      5,
+      5
+    ],
+    "details": [
+      {
+        "qid": "test-01",
+        "rank": 1,
+        "page_ok": null,
+        "hits": [
+          [
+            "m027",
+            null
+          ],
+          [
+            "m054",
+            1
+          ],
+          [
+            "m094",
+            1
+          ],
+          [
+            "m045",
+            1
+          ],
+          [
+            "m053",
+            1
+          ]
+        ]
+      },
+      {
+        "qid": "test-02",
+        "rank": 1,
+        "page_ok": null,
+        "hits": [
+          [
+            "m024",
+            null
+          ],
+          [
+            "m027",
+            null
+          ],
+          [
+            "m028",
+            2
+          ],
+          [
+            "m083",
+            null
+          ],
+          [
+            "m022",
+            null
+          ]
+        ]
+      },
+      {
+        "qid": "test-03",
+        "rank": 1,
+        "page_ok": true,
+        "hits": [
+          [
+            "m053",
+            2
+          ],
+          [
+            "m088",
+            null
+          ],
+          [
+            "m066",
+            null
+          ],
+          [
+            "m065",
+            null
+          ],
+          [
+            "m076",
+            null
+          ]
+        ]
+      },
+      {
+        "qid": "test-04",
+        "rank": null,
+        "page_ok": null,
+        "hits": [
+          [
+            "m005",
+            null
+          ],
+          [
+            "m053",
+            3
+          ],
+          [
+            "m094",
+            3
+          ],
+          [
+            "m015",
+            2
+          ],
+          [
+            "m057",
+            null
+          ]
+        ]
+      },
+      {
+        "qid": "test-05",
+        "rank": 1,
+        "page_ok": null,
+        "hits": [
+          [
+            "m001",
+            null
+          ],
+          [
+            "m063",
+            1
+          ],
+          [
+            "m099",
+            null
+          ],
+          [
+            "m032",
+            2
+          ],
+          [
+            "m048",
+            null
+          ]
+        ]
+      },
+      {
+        "qid": "test-06",
+        "rank": 3,
+        "page_ok": false,
+        "hits": [
+          [
+            "m064",
+            null
+          ],
+          [
+            "m072",
+            null
+          ],
+          [
+            "m045",
+            3
+          ],
+          [
+            "m069",
+            null
+          ],
+          [
+            "m007",
+            3
+          ]
+        ]
+      },
+      {
+        "qid": "test-07",
+        "rank": 1,
+        "page_ok": null,
+        "hits": [
+          [
+            "m061",
+            null
+          ],
+          [
+            "m046",
+            null
+          ],
+          [
+            "m060",
+            null
+          ],
+          [
+            "m075",
+            null
+          ],
+          [
+            "m009",
+            null
+          ]
+        ]
+      },
+      {
+        "qid": "test-08",
+        "rank": 1,
+        "page_ok": true,
+        "hits": [
+          [
+            "m071",
+            2
+          ],
+          [
+            "m053",
+            2
+          ],
+          [
+            "m066",
+            null
+          ],
+          [
+            "m063",
+            1
+          ],
+          [
+            "m045",
+            1
+          ]
+        ]
+      },
+      {
+        "qid": "test-09",
+        "rank": 1,
+        "page_ok": null,
+        "hits": [
+          [
+            "m083",
+            null
+          ],
+          [
+            "m017",
+            null
+          ],
+          [
+            "m082",
+            null
+          ],
+          [
+            "m007",
+            3
+          ],
+          [
+            "m005",
+            null
+          ]
+        ]
+      },
+      {
+        "qid": "test-10",
+        "rank": 1,
+        "page_ok": null,
+        "hits": [
+          [
+            "m062",
+            null
+          ],
+          [
+            "m067",
+            null
+          ],
+          [
+            "m035",
+            null
+          ],
+          [
+            "m052",
+            null
+          ],
+          [
+            "m076",
+            null
+          ]
+        ]
+      },
+      {
+        "qid": "test-11",
+        "rank": null,
+        "page_ok": null,
+        "hits": [
+          [
+            "m071",
+            2
+          ],
+          [
+            "m083",
+            null
+          ],
+          [
+            "m067",
+            null
+          ],
+          [
+            "m091",
+            3
+          ],
+          [
+            "m094",
+            3
+          ]
+        ]
+      },
+      {
+        "qid": "test-12",
+        "rank": 1,
+        "page_ok": null,
+        "hits": [
+          [
+            "m034",
+            null
+          ],
+          [
+            "m054",
+            1
+          ],
+          [
+            "m032",
+            2
+          ],
+          [
+            "m045",
+            1
+          ],
+          [
+            "m053",
+            1
+          ]
+        ]
+      },
+      {
+        "qid": "test-13",
+        "rank": 2,
+        "page_ok": null,
+        "hits": [
+          [
+            "m005",
+            null
+          ],
+          [
+            "m048",
+            null
+          ],
+          [
+            "m064",
+            null
+          ],
+          [
+            "m072",
+            null
+          ],
+          [
+            "m069",
+            null
+          ]
+        ]
+      },
+      {
+        "qid": "test-14",
+        "rank": 3,
+        "page_ok": false,
+        "hits": [
+          [
+            "m009",
+            null
+          ],
+          [
+            "m090",
+            null
+          ],
+          [
+            "m003",
+            3
+          ],
+          [
+            "m091",
+            2
+          ],
+          [
+            "m063",
+            1
+          ]
+        ]
+      },
+      {
+        "qid": "test-15",
+        "rank": 1,
+        "page_ok": true,
+        "hits": [
+          [
+            "m054",
+            2
+          ],
+          [
+            "m100",
+            1
+          ],
+          [
+            "m032",
+            1
+          ],
+          [
+            "m045",
+            1
+          ],
+          [
+            "m028",
+            1
+          ]
+        ]
+      },
+      {
+        "qid": "test-16",
+        "rank": 1,
+        "page_ok": null,
+        "hits": [
+          [
+            "m064",
+            null
+          ],
+          [
+            "m016",
+            null
+          ],
+          [
+            "m080",
+            null
+          ],
+          [
+            "m007",
+            3
+          ],
+          [
+            "m063",
+            3
+          ]
+        ]
+      },
+      {
+        "qid": "test-17",
+        "rank": 1,
+        "page_ok": null,
+        "hits": [
+          [
+            "m037",
+            null
+          ],
+          [
+            "m029",
+            null
+          ],
+          [
+            "m016",
+            null
+          ],
+          [
+            "m054",
+            3
+          ],
+          [
+            "m099",
+            null
+          ]
+        ]
+      },
+      {
+        "qid": "test-18",
+        "rank": null,
+        "page_ok": null,
+        "hits": [
+          [
+            "m007",
+            1
+          ],
+          [
+            "m091",
+            3
+          ],
+          [
+            "m094",
+            2
+          ],
+          [
+            "m039",
+            2
+          ],
+          [
+            "m056",
+            null
+          ]
+        ]
+      },
+      {
+        "qid": "test-19",
+        "rank": 1,
+        "page_ok": null,
+        "hits": [
+          [
+            "m011",
+            null
+          ],
+          [
+            "m094",
+            1
+          ],
+          [
+            "m028",
+            1
+          ],
+          [
+            "m100",
+            1
+          ],
+          [
+            "m032",
+            1
+          ]
+        ]
+      },
+      {
+        "qid": "test-20",
+        "rank": 1,
+        "page_ok": true,
+        "hits": [
+          [
+            "m100",
+            3
+          ],
+          [
+            "m074",
+            null
+          ],
+          [
+            "m007",
+            2
+          ],
+          [
+            "m096",
+            null
+          ],
+          [
+            "m095",
+            null
+          ]
+        ]
+      },
+      {
+        "qid": "test-21",
+        "rank": 1,
+        "page_ok": null,
+        "hits": [
+          [
+            "m004",
+            null
+          ],
+          [
+            "m078",
+            null
+          ],
+          [
+            "m096",
+            null
+          ],
+          [
+            "m097",
+            null
+          ],
+          [
+            "m012",
+            null
+          ]
+        ]
+      },
+      {
+        "qid": "test-22",
+        "rank": 1,
+        "page_ok": null,
+        "hits": [
+          [
+            "m057",
+            null
+          ],
+          [
+            "m045",
+            1
+          ],
+          [
+            "m048",
+            null
+          ],
+          [
+            "m080",
+            null
+          ],
+          [
+            "m063",
+            1
+          ]
+        ]
+      },
+      {
+        "qid": "test-23",
+        "rank": 1,
+        "page_ok": null,
+        "hits": [
+          [
+            "m069",
+            null
+          ],
+          [
+            "m064",
+            null
+          ],
+          [
+            "m079",
+            null
+          ],
+          [
+            "m005",
+            null
+          ],
+          [
+            "m074",
+            null
+          ]
+        ]
+      },
+      {
+        "qid": "test-24",
+        "rank": 2,
+        "page_ok": false,
+        "hits": [
+          [
+            "m085",
+            null
+          ],
+          [
+            "m014",
+            2
+          ],
+          [
+            "m079",
+            null
+          ],
+          [
+            "m028",
+            3
+          ],
+          [
+            "m068",
+            null
+          ]
+        ]
+      },
+      {
+        "qid": "test-25",
+        "rank": null,
+        "page_ok": null,
+        "hits": [
+          [
+            "m030",
+            null
+          ],
+          [
+            "m054",
+            3
+          ],
+          [
+            "m008",
+            null
+          ],
+          [
+            "m033",
+            null
+          ],
+          [
+            "m031",
+            null
+          ]
+        ]
+      },
+      {
+        "qid": "test-26",
+        "rank": 1,
+        "page_ok": true,
+        "hits": [
+          [
+            "m089",
+            3
+          ],
+          [
+            "m028",
+            1
+          ],
+          [
+            "m100",
+            1
+          ],
+          [
+            "m045",
+            1
+          ],
+          [
+            "m094",
+            1
+          ]
+        ]
+      },
+      {
+        "qid": "test-27",
+        "rank": 2,
+        "page_ok": null,
+        "hits": [
+          [
+            "m080",
+            null
+          ],
+          [
+            "m065",
+            null
+          ],
+          [
+            "m059",
+            null
+          ],
+          [
+            "m099",
+            null
+          ],
+          [
+            "m024",
+            null
+          ]
+        ]
+      },
+      {
+        "qid": "test-28",
+        "rank": 1,
+        "page_ok": null,
+        "hits": [
+          [
+            "m059",
+            null
+          ],
+          [
+            "m044",
+            null
+          ],
+          [
+            "m080",
+            null
+          ],
+          [
+            "m065",
+            null
+          ],
+          [
+            "m019",
+            3
+          ]
+        ]
+      },
+      {
+        "qid": "test-29",
+        "rank": 2,
+        "page_ok": null,
+        "hits": [
+          [
+            "m032",
+            3
+          ],
+          [
+            "m025",
+            null
+          ],
+          [
+            "m064",
+            null
+          ],
+          [
+            "m037",
+            null
+          ],
+          [
+            "m045",
+            1
+          ]
+        ]
+      },
+      {
+        "qid": "test-30",
+        "rank": 2,
+        "page_ok": false,
+        "hits": [
+          [
+            "m025",
+            null
+          ],
+          [
+            "m086",
+            2
+          ],
+          [
+            "m072",
+            null
+          ],
+          [
+            "m064",
+            null
+          ],
+          [
+            "m007",
+            3
+          ]
+        ]
+      },
+      {
+        "qid": "test-31",
+        "rank": 1,
+        "page_ok": null,
+        "hits": [
+          [
+            "m002",
+            null
+          ],
+          [
+            "m052",
+            null
+          ],
+          [
+            "m020",
+            null
+          ],
+          [
+            "m086",
+            3
+          ],
+          [
+            "m097",
+            null
+          ]
+        ]
+      },
+      {
+        "qid": "test-32",
+        "rank": null,
+        "page_ok": null,
+        "hits": [
+          [
+            "m086",
+            2
+          ],
+          [
+            "m052",
+            null
+          ],
+          [
+            "m089",
+            3
+          ],
+          [
+            "m017",
+            null
+          ],
+          [
+            "m002",
+            null
+          ]
+        ]
+      },
+      {
+        "qid": "test-33",
+        "rank": 1,
+        "page_ok": null,
+        "hits": [
+          [
+            "m042",
+            null
+          ],
+          [
+            "m100",
+            1
+          ],
+          [
+            "m054",
+            1
+          ],
+          [
+            "m004",
+            null
+          ],
+          [
+            "m003",
+            1
+          ]
+        ]
+      },
+      {
+        "qid": "test-34",
+        "rank": 1,
+        "page_ok": null,
+        "hits": [
+          [
+            "m072",
+            null
+          ],
+          [
+            "m069",
+            null
+          ],
+          [
+            "m064",
+            null
+          ],
+          [
+            "m079",
+            null
+          ],
+          [
+            "m067",
+            null
+          ]
+        ]
+      },
+      {
+        "qid": "test-35",
+        "rank": 3,
+        "page_ok": false,
+        "hits": [
+          [
+            "m018",
+            null
+          ],
+          [
+            "m026",
+            null
+          ],
+          [
+            "m013",
+            3
+          ],
+          [
+            "m063",
+            3
+          ],
+          [
+            "m029",
+            null
+          ]
+        ]
+      }
+    ]
+  },
+  "hybrid": {
+    "median_ms": 17.438,
+    "p95_ms": 20.284,
+    "metrics": {
+      "exact": {
+        "n": 10,
+        "hits": 10,
+        "hit5": 1.0,
+        "mrr5": 1.0
+      },
+      "all": {
+        "n": 30,
+        "hits": 30,
+        "hit5": 1.0,
+        "mrr5": 0.75
+      },
+      "paraphrase": {
+        "n": 10,
+        "hits": 10,
+        "hit5": 1.0,
+        "mrr5": 0.55
+      },
+      "contrast": {
+        "n": 10,
+        "hits": 10,
+        "hit5": 1.0,
+        "mrr5": 0.7
+      }
+    },
+    "pdf_top1": [
+      3,
+      10
+    ],
+    "negatives_with_hits": [
+      5,
+      5
+    ],
+    "details": [
+      {
+        "qid": "test-01",
+        "rank": 1,
+        "page_ok": null,
+        "hits": [
+          [
+            "m027",
+            null
+          ],
+          [
+            "m054",
+            1
+          ],
+          [
+            "m094",
+            1
+          ],
+          [
+            "m045",
+            1
+          ],
+          [
+            "m053",
+            1
+          ]
+        ]
+      },
+      {
+        "qid": "test-02",
+        "rank": 1,
+        "page_ok": null,
+        "hits": [
+          [
+            "m024",
+            null
+          ],
+          [
+            "m027",
+            null
+          ],
+          [
+            "m028",
+            2
+          ],
+          [
+            "m083",
+            null
+          ],
+          [
+            "m022",
+            null
+          ]
+        ]
+      },
+      {
+        "qid": "test-03",
+        "rank": 2,
+        "page_ok": false,
+        "hits": [
+          [
+            "m088",
+            null
+          ],
+          [
+            "m053",
+            2
+          ],
+          [
+            "m066",
+            null
+          ],
+          [
+            "m076",
+            null
+          ],
+          [
+            "m091",
+            2
+          ]
+        ]
+      },
+      {
+        "qid": "test-04",
+        "rank": null,
+        "page_ok": null,
+        "hits": [
+          [
+            "m005",
+            null
+          ],
+          [
+            "m053",
+            3
+          ],
+          [
+            "m094",
+            3
+          ],
+          [
+            "m015",
+            2
+          ],
+          [
+            "m057",
+            null
+          ]
+        ]
+      },
+      {
+        "qid": "test-05",
+        "rank": 1,
+        "page_ok": null,
+        "hits": [
+          [
+            "m001",
+            null
+          ],
+          [
+            "m063",
+            1
+          ],
+          [
+            "m099",
+            null
+          ],
+          [
+            "m032",
+            2
+          ],
+          [
+            "m048",
+            null
+          ]
+        ]
+      },
+      {
+        "qid": "test-06",
+        "rank": 3,
+        "page_ok": false,
+        "hits": [
+          [
+            "m064",
+            null
+          ],
+          [
+            "m072",
+            null
+          ],
+          [
+            "m045",
+            3
+          ],
+          [
+            "m069",
+            null
+          ],
+          [
+            "m007",
+            3
+          ]
+        ]
+      },
+      {
+        "qid": "test-07",
+        "rank": 1,
+        "page_ok": null,
+        "hits": [
+          [
+            "m061",
+            null
+          ],
+          [
+            "m046",
+            null
+          ],
+          [
+            "m060",
+            null
+          ],
+          [
+            "m073",
+            null
+          ],
+          [
+            "m013",
+            1
+          ]
+        ]
+      },
+      {
+        "qid": "test-08",
+        "rank": 1,
+        "page_ok": true,
+        "hits": [
+          [
+            "m071",
+            2
+          ],
+          [
+            "m053",
+            2
+          ],
+          [
+            "m066",
+            null
+          ],
+          [
+            "m063",
+            1
+          ],
+          [
+            "m045",
+            1
+          ]
+        ]
+      },
+      {
+        "qid": "test-09",
+        "rank": 3,
+        "page_ok": null,
+        "hits": [
+          [
+            "m071",
+            3
+          ],
+          [
+            "m015",
+            2
+          ],
+          [
+            "m083",
+            null
+          ],
+          [
+            "m017",
+            null
+          ],
+          [
+            "m082",
+            null
+          ]
+        ]
+      },
+      {
+        "qid": "test-10",
+        "rank": 2,
+        "page_ok": null,
+        "hits": [
+          [
+            "m067",
+            null
+          ],
+          [
+            "m062",
+            null
+          ],
+          [
+            "m035",
+            null
+          ],
+          [
+            "m052",
+            null
+          ],
+          [
+            "m039",
+            3
+          ]
+        ]
+      },
+      {
+        "qid": "test-11",
+        "rank": null,
+        "page_ok": null,
+        "hits": [
+          [
+            "m071",
+            2
+          ],
+          [
+            "m083",
+            null
+          ],
+          [
+            "m067",
+            null
+          ],
+          [
+            "m091",
+            3
+          ],
+          [
+            "m094",
+            3
+          ]
+        ]
+      },
+      {
+        "qid": "test-12",
+        "rank": 1,
+        "page_ok": null,
+        "hits": [
+          [
+            "m034",
+            null
+          ],
+          [
+            "m054",
+            1
+          ],
+          [
+            "m032",
+            2
+          ],
+          [
+            "m045",
+            1
+          ],
+          [
+            "m053",
+            1
+          ]
+        ]
+      },
+      {
+        "qid": "test-13",
+        "rank": 3,
+        "page_ok": null,
+        "hits": [
+          [
+            "m093",
+            null
+          ],
+          [
+            "m005",
+            null
+          ],
+          [
+            "m048",
+            null
+          ],
+          [
+            "m061",
+            null
+          ],
+          [
+            "m064",
+            null
+          ]
+        ]
+      },
+      {
+        "qid": "test-14",
+        "rank": 2,
+        "page_ok": false,
+        "hits": [
+          [
+            "m009",
+            null
+          ],
+          [
+            "m003",
+            3
+          ],
+          [
+            "m090",
+            null
+          ],
+          [
+            "m035",
+            null
+          ],
+          [
+            "m091",
+            2
+          ]
+        ]
+      },
+      {
+        "qid": "test-15",
+        "rank": 1,
+        "page_ok": true,
+        "hits": [
+          [
+            "m054",
+            2
+          ],
+          [
+            "m100",
+            1
+          ],
+          [
+            "m032",
+            1
+          ],
+          [
+            "m045",
+            1
+          ],
+          [
+            "m028",
+            1
+          ]
+        ]
+      },
+      {
+        "qid": "test-16",
+        "rank": 2,
+        "page_ok": null,
+        "hits": [
+          [
+            "m016",
+            null
+          ],
+          [
+            "m064",
+            null
+          ],
+          [
+            "m080",
+            null
+          ],
+          [
+            "m007",
+            3
+          ],
+          [
+            "m063",
+            3
+          ]
+        ]
+      },
+      {
+        "qid": "test-17",
+        "rank": 1,
+        "page_ok": null,
+        "hits": [
+          [
+            "m037",
+            null
+          ],
+          [
+            "m029",
+            null
+          ],
+          [
+            "m016",
+            null
+          ],
+          [
+            "m079",
+            null
+          ],
+          [
+            "m054",
+            3
+          ]
+        ]
+      },
+      {
+        "qid": "test-18",
+        "rank": null,
+        "page_ok": null,
+        "hits": [
+          [
+            "m007",
+            1
+          ],
+          [
+            "m091",
+            3
+          ],
+          [
+            "m094",
+            2
+          ],
+          [
+            "m039",
+            2
+          ],
+          [
+            "m056",
+            null
+          ]
+        ]
+      },
+      {
+        "qid": "test-19",
+        "rank": 1,
+        "page_ok": null,
+        "hits": [
+          [
+            "m011",
+            null
+          ],
+          [
+            "m094",
+            1
+          ],
+          [
+            "m028",
+            1
+          ],
+          [
+            "m100",
+            1
+          ],
+          [
+            "m032",
+            1
+          ]
+        ]
+      },
+      {
+        "qid": "test-20",
+        "rank": 2,
+        "page_ok": false,
+        "hits": [
+          [
+            "m074",
+            null
+          ],
+          [
+            "m100",
+            3
+          ],
+          [
+            "m007",
+            2
+          ],
+          [
+            "m096",
+            null
+          ],
+          [
+            "m095",
+            null
+          ]
+        ]
+      },
+      {
+        "qid": "test-21",
+        "rank": 2,
+        "page_ok": null,
+        "hits": [
+          [
+            "m078",
+            null
+          ],
+          [
+            "m004",
+            null
+          ],
+          [
+            "m096",
+            null
+          ],
+          [
+            "m012",
+            null
+          ],
+          [
+            "m039",
+            3
+          ]
+        ]
+      },
+      {
+        "qid": "test-22",
+        "rank": 1,
+        "page_ok": null,
+        "hits": [
+          [
+            "m057",
+            null
+          ],
+          [
+            "m045",
+            1
+          ],
+          [
+            "m048",
+            null
+          ],
+          [
+            "m080",
+            null
+          ],
+          [
+            "m063",
+            1
+          ]
+        ]
+      },
+      {
+        "qid": "test-23",
+        "rank": 2,
+        "page_ok": null,
+        "hits": [
+          [
+            "m045",
+            2
+          ],
+          [
+            "m069",
+            null
+          ],
+          [
+            "m064",
+            null
+          ],
+          [
+            "m079",
+            null
+          ],
+          [
+            "m005",
+            null
+          ]
+        ]
+      },
+      {
+        "qid": "test-24",
+        "rank": 2,
+        "page_ok": false,
+        "hits": [
+          [
+            "m085",
+            null
+          ],
+          [
+            "m014",
+            2
+          ],
+          [
+            "m079",
+            null
+          ],
+          [
+            "m028",
+            3
+          ],
+          [
+            "m068",
+            null
+          ]
+        ]
+      },
+      {
+        "qid": "test-25",
+        "rank": null,
+        "page_ok": null,
+        "hits": [
+          [
+            "m030",
+            null
+          ],
+          [
+            "m054",
+            3
+          ],
+          [
+            "m008",
+            null
+          ],
+          [
+            "m033",
+            null
+          ],
+          [
+            "m031",
+            null
+          ]
+        ]
+      },
+      {
+        "qid": "test-26",
+        "rank": 1,
+        "page_ok": true,
+        "hits": [
+          [
+            "m089",
+            3
+          ],
+          [
+            "m028",
+            1
+          ],
+          [
+            "m100",
+            1
+          ],
+          [
+            "m045",
+            1
+          ],
+          [
+            "m094",
+            1
+          ]
+        ]
+      },
+      {
+        "qid": "test-27",
+        "rank": 2,
+        "page_ok": null,
+        "hits": [
+          [
+            "m080",
+            null
+          ],
+          [
+            "m065",
+            null
+          ],
+          [
+            "m059",
+            null
+          ],
+          [
+            "m099",
+            null
+          ],
+          [
+            "m024",
+            null
+          ]
+        ]
+      },
+      {
+        "qid": "test-28",
+        "rank": 1,
+        "page_ok": null,
+        "hits": [
+          [
+            "m059",
+            null
+          ],
+          [
+            "m044",
+            null
+          ],
+          [
+            "m080",
+            null
+          ],
+          [
+            "m065",
+            null
+          ],
+          [
+            "m019",
+            3
+          ]
+        ]
+      },
+      {
+        "qid": "test-29",
+        "rank": 1,
+        "page_ok": null,
+        "hits": [
+          [
+            "m025",
+            null
+          ],
+          [
+            "m032",
+            3
+          ],
+          [
+            "m064",
+            null
+          ],
+          [
+            "m037",
+            null
+          ],
+          [
+            "m045",
+            1
+          ]
+        ]
+      },
+      {
+        "qid": "test-30",
+        "rank": 2,
+        "page_ok": false,
+        "hits": [
+          [
+            "m025",
+            null
+          ],
+          [
+            "m086",
+            2
+          ],
+          [
+            "m072",
+            null
+          ],
+          [
+            "m064",
+            null
+          ],
+          [
+            "m007",
+            3
+          ]
+        ]
+      },
+      {
+        "qid": "test-31",
+        "rank": 1,
+        "page_ok": null,
+        "hits": [
+          [
+            "m002",
+            null
+          ],
+          [
+            "m052",
+            null
+          ],
+          [
+            "m020",
+            null
+          ],
+          [
+            "m094",
+            3
+          ],
+          [
+            "m086",
+            3
+          ]
+        ]
+      },
+      {
+        "qid": "test-32",
+        "rank": null,
+        "page_ok": null,
+        "hits": [
+          [
+            "m086",
+            2
+          ],
+          [
+            "m052",
+            null
+          ],
+          [
+            "m089",
+            3
+          ],
+          [
+            "m017",
+            null
+          ],
+          [
+            "m002",
+            null
+          ]
+        ]
+      },
+      {
+        "qid": "test-33",
+        "rank": 1,
+        "page_ok": null,
+        "hits": [
+          [
+            "m042",
+            null
+          ],
+          [
+            "m100",
+            1
+          ],
+          [
+            "m054",
+            1
+          ],
+          [
+            "m004",
+            null
+          ],
+          [
+            "m003",
+            1
+          ]
+        ]
+      },
+      {
+        "qid": "test-34",
+        "rank": 1,
+        "page_ok": null,
+        "hits": [
+          [
+            "m072",
+            null
+          ],
+          [
+            "m069",
+            null
+          ],
+          [
+            "m064",
+            null
+          ],
+          [
+            "m079",
+            null
+          ],
+          [
+            "m067",
+            null
+          ]
+        ]
+      },
+      {
+        "qid": "test-35",
+        "rank": 2,
+        "page_ok": false,
+        "hits": [
+          [
+            "m018",
+            null
+          ],
+          [
+            "m013",
+            3
+          ],
+          [
+            "m026",
+            null
+          ],
+          [
+            "m061",
+            null
+          ],
+          [
+            "m046",
+            null
+          ]
+        ]
+      }
+    ]
+  },
+  "peak_mib": 2114.8
+}

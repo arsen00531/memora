@@ -1,0 +1,543 @@
+{
+  "split": "test",
+  "python": "3.12.15",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "sqlite": "3.53.1",
+  "pypdf": "7.3.1",
+  "materials": 100,
+  "fragments": 140,
+  "import_seconds": 0.984,
+  "db_bytes": 266240,
+  "morphology": {
+    "Ёлка": true,
+    "елка": true,
+    "графы": true,
+    "граф": false
+  },
+  "median_ms": 0.105,
+  "p95_ms": 0.211,
+  "metrics": {
+    "exact": {
+      "n": 10,
+      "hits": 10,
+      "hit5": 1.0,
+      "mrr5": 1.0
+    },
+    "all": {
+      "n": 30,
+      "hits": 20,
+      "hit5": 0.6667,
+      "mrr5": 0.5778
+    },
+    "paraphrase": {
+      "n": 10,
+      "hits": 0,
+      "hit5": 0.0,
+      "mrr5": 0.0
+    },
+    "contrast": {
+      "n": 10,
+      "hits": 10,
+      "hit5": 1.0,
+      "mrr5": 0.7333
+    }
+  },
+  "pdf_top1": [
+    5,
+    10
+  ],
+  "negatives_with_hits": [
+    0,
+    5
+  ],
+  "details": [
+    {
+      "qid": "test-01",
+      "rank": 1,
+      "page_ok": null,
+      "hits": [
+        [
+          "m027",
+          null
+        ]
+      ]
+    },
+    {
+      "qid": "test-02",
+      "rank": 0,
+      "page_ok": null,
+      "hits": []
+    },
+    {
+      "qid": "test-03",
+      "rank": 3,
+      "page_ok": false,
+      "hits": [
+        [
+          "m088",
+          null
+        ],
+        [
+          "m066",
+          null
+        ],
+        [
+          "m053",
+          2
+        ],
+        [
+          "m020",
+          null
+        ],
+        [
+          "m076",
+          null
+        ]
+      ]
+    },
+    {
+      "qid": "test-04",
+      "rank": null,
+      "page_ok": null,
+      "hits": []
+    },
+    {
+      "qid": "test-05",
+      "rank": 1,
+      "page_ok": null,
+      "hits": [
+        [
+          "m001",
+          null
+        ]
+      ]
+    },
+    {
+      "qid": "test-06",
+      "rank": 0,
+      "page_ok": false,
+      "hits": []
+    },
+    {
+      "qid": "test-07",
+      "rank": 1,
+      "page_ok": null,
+      "hits": [
+        [
+          "m061",
+          null
+        ],
+        [
+          "m060",
+          null
+        ],
+        [
+          "m046",
+          null
+        ],
+        [
+          "m013",
+          1
+        ],
+        [
+          "m073",
+          null
+        ]
+      ]
+    },
+    {
+      "qid": "test-08",
+      "rank": 1,
+      "page_ok": true,
+      "hits": [
+        [
+          "m071",
+          2
+        ]
+      ]
+    },
+    {
+      "qid": "test-09",
+      "rank": 0,
+      "page_ok": null,
+      "hits": [
+        [
+          "m071",
+          3
+        ],
+        [
+          "m015",
+          2
+        ]
+      ]
+    },
+    {
+      "qid": "test-10",
+      "rank": 3,
+      "page_ok": null,
+      "hits": [
+        [
+          "m067",
+          null
+        ],
+        [
+          "m035",
+          null
+        ],
+        [
+          "m062",
+          null
+        ],
+        [
+          "m052",
+          null
+        ],
+        [
+          "m039",
+          3
+        ]
+      ]
+    },
+    {
+      "qid": "test-11",
+      "rank": null,
+      "page_ok": null,
+      "hits": []
+    },
+    {
+      "qid": "test-12",
+      "rank": 1,
+      "page_ok": null,
+      "hits": [
+        [
+          "m034",
+          null
+        ]
+      ]
+    },
+    {
+      "qid": "test-13",
+      "rank": 0,
+      "page_ok": null,
+      "hits": [
+        [
+          "m093",
+          null
+        ],
+        [
+          "m061",
+          null
+        ],
+        [
+          "m094",
+          3
+        ],
+        [
+          "m053",
+          2
+        ]
+      ]
+    },
+    {
+      "qid": "test-14",
+      "rank": 1,
+      "page_ok": true,
+      "hits": [
+        [
+          "m003",
+          3
+        ],
+        [
+          "m090",
+          null
+        ],
+        [
+          "m009",
+          null
+        ],
+        [
+          "m035",
+          null
+        ]
+      ]
+    },
+    {
+      "qid": "test-15",
+      "rank": 1,
+      "page_ok": true,
+      "hits": [
+        [
+          "m054",
+          2
+        ]
+      ]
+    },
+    {
+      "qid": "test-16",
+      "rank": 0,
+      "page_ok": null,
+      "hits": [
+        [
+          "m016",
+          null
+        ]
+      ]
+    },
+    {
+      "qid": "test-17",
+      "rank": 1,
+      "page_ok": null,
+      "hits": [
+        [
+          "m037",
+          null
+        ],
+        [
+          "m029",
+          null
+        ],
+        [
+          "m016",
+          null
+        ],
+        [
+          "m079",
+          null
+        ]
+      ]
+    },
+    {
+      "qid": "test-18",
+      "rank": null,
+      "page_ok": null,
+      "hits": []
+    },
+    {
+      "qid": "test-19",
+      "rank": 1,
+      "page_ok": null,
+      "hits": [
+        [
+          "m011",
+          null
+        ]
+      ]
+    },
+    {
+      "qid": "test-20",
+      "rank": 0,
+      "page_ok": false,
+      "hits": [
+        [
+          "m074",
+          null
+        ]
+      ]
+    },
+    {
+      "qid": "test-21",
+      "rank": 3,
+      "page_ok": null,
+      "hits": [
+        [
+          "m078",
+          null
+        ],
+        [
+          "m096",
+          null
+        ],
+        [
+          "m004",
+          null
+        ],
+        [
+          "m039",
+          3
+        ],
+        [
+          "m012",
+          null
+        ]
+      ]
+    },
+    {
+      "qid": "test-22",
+      "rank": 1,
+      "page_ok": null,
+      "hits": [
+        [
+          "m057",
+          null
+        ]
+      ]
+    },
+    {
+      "qid": "test-23",
+      "rank": 0,
+      "page_ok": null,
+      "hits": [
+        [
+          "m045",
+          2
+        ]
+      ]
+    },
+    {
+      "qid": "test-24",
+      "rank": 3,
+      "page_ok": false,
+      "hits": [
+        [
+          "m085",
+          null
+        ],
+        [
+          "m079",
+          null
+        ],
+        [
+          "m014",
+          2
+        ]
+      ]
+    },
+    {
+      "qid": "test-25",
+      "rank": null,
+      "page_ok": null,
+      "hits": []
+    },
+    {
+      "qid": "test-26",
+      "rank": 1,
+      "page_ok": true,
+      "hits": [
+        [
+          "m089",
+          3
+        ]
+      ]
+    },
+    {
+      "qid": "test-27",
+      "rank": 0,
+      "page_ok": null,
+      "hits": []
+    },
+    {
+      "qid": "test-28",
+      "rank": 1,
+      "page_ok": null,
+      "hits": [
+        [
+          "m059",
+          null
+        ],
+        [
+          "m080",
+          null
+        ],
+        [
+          "m044",
+          null
+        ]
+      ]
+    },
+    {
+      "qid": "test-29",
+      "rank": 1,
+      "page_ok": null,
+      "hits": [
+        [
+          "m025",
+          null
+        ]
+      ]
+    },
+    {
+      "qid": "test-30",
+      "rank": 0,
+      "page_ok": false,
+      "hits": [
+        [
+          "m025",
+          null
+        ]
+      ]
+    },
+    {
+      "qid": "test-31",
+      "rank": 1,
+      "page_ok": null,
+      "hits": [
+        [
+          "m002",
+          null
+        ],
+        [
+          "m052",
+          null
+        ],
+        [
+          "m020",
+          null
+        ],
+        [
+          "m094",
+          3
+        ]
+      ]
+    },
+    {
+      "qid": "test-32",
+      "rank": null,
+      "page_ok": null,
+      "hits": []
+    },
+    {
+      "qid": "test-33",
+      "rank": 1,
+      "page_ok": null,
+      "hits": [
+        [
+          "m042",
+          null
+        ]
+      ]
+    },
+    {
+      "qid": "test-34",
+      "rank": 0,
+      "page_ok": null,
+      "hits": []
+    },
+    {
+      "qid": "test-35",
+      "rank": 1,
+      "page_ok": true,
+      "hits": [
+        [
+          "m013",
+          3
+        ],
+        [
+          "m026",
+          null
+        ],
+        [
+          "m018",
+          null
+        ],
+        [
+          "m060",
+          null
+        ],
+        [
+          "m034",
+          null
+        ]
+      ]
+    }
+  ]
+}
