@@ -1,0 +1,211 @@
+{
+  "model": "e5-small-int8:614241f622f53c4eeff9890bdc4f31cfecc418b3:mean-v1",
+  "documents": 112,
+  "fragments": 164,
+  "long_fragments": 12,
+  "db_before_bytes": 1003520,
+  "db_after_bytes": 1089536,
+  "first_search_upgrade_s": 1.282,
+  "quality": {
+    "hit5": 12,
+    "supported5": 12,
+    "supported1": 9,
+    "sibling_first": 3,
+    "results": [
+      {
+        "id": "group1-1",
+        "hits": [
+          "group1-2",
+          "group1-1",
+          "group1-3",
+          "m064",
+          "m073"
+        ],
+        "rank": 2,
+        "supported": true,
+        "sibling_first": true
+      },
+      {
+        "id": "group1-2",
+        "hits": [
+          "group1-2",
+          "m051",
+          "group1-1",
+          "m064",
+          "group1-3"
+        ],
+        "rank": 1,
+        "supported": true,
+        "sibling_first": false
+      },
+      {
+        "id": "group1-3",
+        "hits": [
+          "group1-3",
+          "m080",
+          "group1-1",
+          "group1-2",
+          "group3-2"
+        ],
+        "rank": 1,
+        "supported": true,
+        "sibling_first": false
+      },
+      {
+        "id": "group2-1",
+        "hits": [
+          "group2-1",
+          "group2-2",
+          "group4-1",
+          "group2-3",
+          "m072"
+        ],
+        "rank": 1,
+        "supported": true,
+        "sibling_first": false
+      },
+      {
+        "id": "group2-2",
+        "hits": [
+          "group2-2",
+          "group2-1",
+          "m067",
+          "group2-3",
+          "m035"
+        ],
+        "rank": 1,
+        "supported": true,
+        "sibling_first": false
+      },
+      {
+        "id": "group2-3",
+        "hits": [
+          "group2-3",
+          "m022",
+          "group2-1",
+          "m021",
+          "m037"
+        ],
+        "rank": 1,
+        "supported": true,
+        "sibling_first": false
+      },
+      {
+        "id": "group3-1",
+        "hits": [
+          "group3-1",
+          "group3-2",
+          "group3-3",
+          "group1-3",
+          "m100"
+        ],
+        "rank": 1,
+        "supported": true,
+        "sibling_first": false
+      },
+      {
+        "id": "group3-2",
+        "hits": [
+          "group3-1",
+          "group3-2",
+          "group1-3",
+          "m048",
+          "group3-3"
+        ],
+        "rank": 2,
+        "supported": true,
+        "sibling_first": true
+      },
+      {
+        "id": "group3-3",
+        "hits": [
+          "group3-1",
+          "group3-3",
+          "group3-2",
+          "group1-2",
+          "group4-3"
+        ],
+        "rank": 2,
+        "supported": true,
+        "sibling_first": true
+      },
+      {
+        "id": "group4-1",
+        "hits": [
+          "group4-1",
+          "group4-2",
+          "group4-3",
+          "group2-1",
+          "m074"
+        ],
+        "rank": 1,
+        "supported": true,
+        "sibling_first": false
+      },
+      {
+        "id": "group4-2",
+        "hits": [
+          "group4-2",
+          "group4-1",
+          "m077",
+          "group4-3",
+          "group1-1"
+        ],
+        "rank": 1,
+        "supported": true,
+        "sibling_first": false
+      },
+      {
+        "id": "group4-3",
+        "hits": [
+          "group4-3",
+          "group4-1",
+          "group4-2",
+          "group1-3",
+          "group1-2"
+        ],
+        "rank": 1,
+        "supported": true,
+        "sibling_first": false
+      }
+    ]
+  },
+  "dev": {
+    "hit5": 25,
+    "mrr5": 0.7694,
+    "pdf_top1": 9,
+    "negative_with_hits": 5,
+    "ranks": {
+      "dev-01": 1,
+      "dev-02": 1,
+      "dev-03": 1,
+      "dev-05": 1,
+      "dev-06": 1,
+      "dev-07": 2,
+      "dev-08": 1,
+      "dev-09": 0,
+      "dev-10": 1,
+      "dev-12": 1,
+      "dev-13": 1,
+      "dev-14": 1,
+      "dev-15": 1,
+      "dev-16": 0,
+      "dev-17": 1,
+      "dev-19": 1,
+      "dev-20": 4,
+      "dev-21": 1,
+      "dev-22": 1,
+      "dev-23": 0,
+      "dev-24": 1,
+      "dev-26": 1,
+      "dev-27": 0,
+      "dev-28": 1,
+      "dev-29": 1,
+      "dev-30": 0,
+      "dev-31": 1,
+      "dev-33": 1,
+      "dev-34": 1,
+      "dev-35": 3
+    }
+  }
+}

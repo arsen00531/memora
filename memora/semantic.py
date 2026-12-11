@@ -8,6 +8,22 @@ from tokenizers import Tokenizer
 from .content import InputError
 from .models import ROOT, spec, valid
 
+WINDOW_REVISION = "passage-512-overlap40-max-v1"
+
+
+def store_windows(db, model, records):
+    db.executemany("INSERT OR REPLACE INTO search_window_cache VALUES (?,?,?,?)",
+                   ((model, fid, WINDOW_REVISION, blob) for fid, blob in records))
+
+
+def encode_for_index(model, texts):
+    blobs = [None] * len(texts)
+    if isinstance(model, Encoder):
+        means = model._encode(texts, False, blobs)
+    else:
+        means = model.encode(texts)
+    return means, blobs
+
 
 class Encoder:
     def __init__(self, name):
@@ -28,6 +44,9 @@ class Encoder:
         self.max_tokens = 0
 
     def encode(self, texts, query=False):
+        return self._encode(texts, query, None)
+
+    def _encode(self, texts, query, window_blobs):
         prefix = "query: " if query else "passage: "
         ids = [self.tokenizer.encode(prefix + text).ids for text in texts]
         width = max(map(len, ids))
@@ -40,7 +59,7 @@ class Encoder:
         head = self.tokenizer.encode(prefix.rstrip()).ids[:-1]
         size = 512 - len(head) - 1
         vectors = []
-        for row in ids:
+        for i, row in enumerate(ids):
             if len(row) <= 512:
                 vectors.append(self._batch([row])[0])
                 continue
@@ -53,6 +72,8 @@ class Encoder:
                     break
             vector = np.mean(windows, axis=0)
             vectors.append(vector / np.linalg.norm(vector))
+            if window_blobs is not None:
+                window_blobs[i] = np.stack(windows).tobytes()
         return np.stack(vectors)
 
     def _batch(self, ids):
@@ -80,23 +101,31 @@ class ExactIndex:
 
     def rebuild(self, entries):
         items = dict(entries)
-        ids = np.array(sorted(items), dtype=np.int64)
-        matrix = np.empty((len(ids), self.dim), dtype=np.float32)
-        for i, key in enumerate(ids):
-            matrix[i] = items[key]
-        self.ids, self.matrix = ids, matrix
+        self.ids = np.array(sorted(items), dtype=np.int64)
+        blocks = [np.asarray(items[k], dtype="<f4").reshape(-1, self.dim) for k in self.ids]
+        self.matrix = np.concatenate(blocks) if blocks else np.empty((0, self.dim), dtype="<f4")
+        self.starts = None
+        if len(self.matrix) != len(self.ids):
+            self.starts = np.cumsum([0] + [len(b) for b in blocks[:-1]], dtype=np.int64)
+
+    def entries(self):
+        if self.starts is None:
+            return zip(self.ids, self.matrix)
+        return zip(self.ids, np.split(self.matrix, self.starts[1:]))
 
     def upsert(self, entries):
-        items = dict(zip(self.ids, self.matrix))
+        items = dict(self.entries())
         items.update(entries)
         self.rebuild(items.items())
 
     def delete(self, fragment_ids):
         remove = set(fragment_ids)
-        self.rebuild((k, v) for k, v in zip(self.ids, self.matrix) if k not in remove)
+        self.rebuild((k, v) for k, v in self.entries() if k not in remove)
 
     def search(self, query, limit=50):
         scores = self.matrix @ np.asarray(query, dtype=np.float32)
+        if self.starts is not None:
+            scores = np.maximum.reduceat(scores, self.starts)
         order = np.argsort(-scores, kind="stable")[:limit]
         return [(int(self.ids[i]), float(scores[i])) for i in order]
 
@@ -110,9 +139,10 @@ def fuse(semantic, lexical):
 
 
 class Retrieval:
-    def __init__(self, library, encoder):
+    def __init__(self, library, encoder, *, window_search=True):
         self.lib, self.encoder = library, encoder
         self.index = ExactIndex(encoder.dim)
+        self.window_search = window_search
         self.version = None
         library.db.execute("""
             CREATE TABLE IF NOT EXISTS embeddings(
@@ -121,6 +151,12 @@ class Retrieval:
                 PRIMARY KEY(model,fragment_id))
         """)
         library.db.execute("CREATE INDEX IF NOT EXISTS embedding_fragment ON embeddings(fragment_id)")
+        if window_search:
+            library.db.execute("""CREATE TABLE IF NOT EXISTS search_window_cache(
+                model TEXT, fragment_id INTEGER, revision TEXT, windows BLOB,
+                PRIMARY KEY(model,fragment_id,revision),
+                FOREIGN KEY(model,fragment_id) REFERENCES embeddings(model,fragment_id) ON DELETE CASCADE
+            ) WITHOUT ROWID""")
 
     def stamp(self):
         db = self.lib.db
@@ -140,19 +176,50 @@ class Retrieval:
                 WHERE e.fragment_id IS NULL ORDER BY f.id
             """, (model,))
             while batch := missing.fetchmany(8):
-                vectors = self.encoder.encode([r["body"] for r in batch])
+                texts = [r["body"] for r in batch]
+                if self.window_search:
+                    vectors, blobs = encode_for_index(self.encoder, texts)
+                else:
+                    vectors = self.encoder.encode(texts)
                 db.executemany("INSERT INTO embeddings VALUES (?,?,?,?)", [
                     (model, row["id"], dim, vec.tobytes()) for row, vec in zip(batch, vectors)
                 ])
+                if self.window_search:
+                    store_windows(db, model, ((r["id"], blob) for r, blob in zip(batch, blobs)))
                 count += len(batch)
-            rows = db.execute("""SELECT fragment_id,vector FROM embeddings e
+            if self.window_search:
+                self._load_windows(db, model, dim)
+            else:
+                rows = db.execute("""SELECT fragment_id,vector FROM embeddings e
                               JOIN fragments f ON f.id=e.fragment_id
                               JOIN available a ON a.id=f.material_id WHERE model=? AND dim=?""",
-                              (model, dim))
-            self.index.rebuild((key, np.frombuffer(blob, "<f4")) for key, blob in rows)
+                                  (model, dim))
+                self.index.rebuild((key, np.frombuffer(blob, "<f4")) for key, blob in rows)
             stamp = self.stamp()
         self.version = stamp
         return count
+
+    def _load_windows(self, db, model, dim):
+        # A NULL blob marks a checked single-window fragment. Older libraries
+        # have no cache row; only their multi-window passages need inference.
+        old = db.execute("""SELECT f.id,f.body FROM available a JOIN fragments f ON f.material_id=a.id
+            JOIN embeddings e ON e.fragment_id=f.id AND e.model=?
+            LEFT JOIN search_window_cache w ON w.fragment_id=f.id AND w.model=e.model AND w.revision=?
+            WHERE w.fragment_id IS NULL ORDER BY f.id""", (model, WINDOW_REVISION))
+        while batch := old.fetchmany(8):
+            records = []
+            for fid, body in batch:
+                blob = None
+                if isinstance(self.encoder, Encoder) and len(self.encoder.tokenizer.encode("passage: "+body).ids) > 512:
+                    _, blobs = encode_for_index(self.encoder, [body])
+                    blob = blobs[0]
+                records.append((fid, blob))
+            store_windows(db, model, records)
+        rows = db.execute("""SELECT f.id,coalesce(w.windows,e.vector) FROM available a
+            JOIN fragments f ON f.material_id=a.id JOIN embeddings e ON e.fragment_id=f.id
+            JOIN search_window_cache w ON w.model=e.model AND w.fragment_id=f.id AND w.revision=?
+            WHERE e.model=? AND e.dim=? ORDER BY f.id""", (WINDOW_REVISION, model, dim))
+        self.index.rebuild((fid, np.frombuffer(blob, "<f4")) for fid, blob in rows)
 
     def search(self, query, mode="semantic", limit=5):
         if not 1 <= limit <= 100:

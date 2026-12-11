@@ -1,0 +1,338 @@
+{
+  "model": "e5-small-int8:614241f622f53c4eeff9890bdc4f31cfecc418b3:mean-v1",
+  "python": "3.12.15",
+  "cpu": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "ram_gib": 15.73,
+  "fragments": 218,
+  "documents": 102,
+  "pdf_pages": 60,
+  "lengths": {
+    "txt": {
+      "fragments": 18,
+      "max_tokens": 744,
+      "over_512": 18,
+      "file_bytes": 101877
+    },
+    "pdf": {
+      "fragments": 60,
+      "max_tokens": 52,
+      "over_512": 0,
+      "file_bytes": 88322
+    }
+  },
+  "import_two_files_s": 0.191,
+  "model_load_s": 1.089,
+  "index_s": 3.082,
+  "db_bytes": 1200128,
+  "first_search_ms": 8.693,
+  "idle": {
+    "samples_ms": [
+      5.269,
+      5.122,
+      5.062,
+      4.955,
+      4.834,
+      5.835,
+      5.54,
+      4.963,
+      5.058,
+      4.953,
+      4.925,
+      5.433,
+      6.311,
+      5.098,
+      4.971,
+      5.064,
+      4.915,
+      5.39,
+      6.468,
+      4.892,
+      4.949,
+      5.593,
+      6.015,
+      6.153,
+      6.559,
+      5.278,
+      4.955,
+      5.792,
+      5.291,
+      4.987
+    ],
+    "median_ms": 5.11,
+    "p95_ms": 6.397
+  },
+  "during_import": {
+    "samples_ms": [
+      13.477,
+      8.238,
+      8.467,
+      8.281,
+      7.255,
+      10.04,
+      10.051,
+      9.295,
+      8.269,
+      7.209,
+      7.817,
+      8.203,
+      11.448,
+      7.472,
+      8.219,
+      7.936,
+      7.813,
+      7.802,
+      12.073,
+      8.06,
+      7.884,
+      6.945,
+      7.322,
+      6.723,
+      8.868,
+      9.253,
+      9.065,
+      6.761,
+      9.788,
+      7.592
+    ],
+    "median_ms": 8.211,
+    "p95_ms": 11.792
+  },
+  "imported": 6,
+  "queue_s": 7.984,
+  "peak_process_mib": 856.1,
+  "quality": {
+    "semantic": [
+      {
+        "query": "Почему свистел редуктор при пуске?",
+        "kind": "txt",
+        "position": 0,
+        "fact": "При запуске редуктора слышался свист из-за перекошенного ремня.",
+        "evidence": [
+          {
+            "ordinal": 0,
+            "page": null,
+            "start_token": 4
+          }
+        ],
+        "document_rank": 1,
+        "best_page": null,
+        "supported": true,
+        "returned_documents": 5,
+        "first_title": "Протокол испытаний",
+        "first_page": null
+      },
+      {
+        "query": "Чем устранили подтекание на фланце?",
+        "kind": "txt",
+        "position": 1780,
+        "fact": "Для остановки течи поставили пробковую прокладку на фланец.",
+        "evidence": [
+          {
+            "ordinal": 8,
+            "page": null,
+            "start_token": 578
+          }
+        ],
+        "document_rank": null,
+        "best_page": null,
+        "supported": false,
+        "returned_documents": 5,
+        "first_title": "Белая керамика",
+        "first_page": null
+      },
+      {
+        "query": "Какого цвета стала защитная муфта?",
+        "kind": "txt",
+        "position": 3599,
+        "fact": "Защитную муфту покрасили охрой, чтобы отличать от запасной.",
+        "evidence": [
+          {
+            "ordinal": 17,
+            "page": null,
+            "start_token": 658
+          }
+        ],
+        "document_rank": 3,
+        "best_page": null,
+        "supported": true,
+        "returned_documents": 5,
+        "first_title": "Белая керамика",
+        "first_page": null
+      },
+      {
+        "query": "Что мешало компасу показывать верное направление?",
+        "kind": "pdf",
+        "position": 1,
+        "fact": "Компас на палубе отклонялся из-за железного ящика у стойки.",
+        "evidence": [
+          {
+            "ordinal": 0,
+            "page": 1,
+            "start_token": 31
+          }
+        ],
+        "document_rank": 2,
+        "best_page": 1,
+        "supported": true,
+        "returned_documents": 5,
+        "first_title": "Разбор дебютов",
+        "first_page": null
+      },
+      {
+        "query": "В каком месте измеряли осадку судна?",
+        "kind": "pdf",
+        "position": 30,
+        "fact": "Для проверки осадки судна выбрали створ у мельницы.",
+        "evidence": [
+          {
+            "ordinal": 29,
+            "page": 30,
+            "start_token": 32
+          }
+        ],
+        "document_rank": 1,
+        "best_page": 30,
+        "supported": true,
+        "returned_documents": 1,
+        "first_title": "Судовой журнал",
+        "first_page": 30
+      },
+      {
+        "query": "Каким световым сигналом пользовались ночью?",
+        "kind": "pdf",
+        "position": 60,
+        "fact": "Ночной сигнал подавали тремя короткими вспышками синего фонаря.",
+        "evidence": [
+          {
+            "ordinal": 59,
+            "page": 60,
+            "start_token": 32
+          }
+        ],
+        "document_rank": 1,
+        "best_page": 60,
+        "supported": true,
+        "returned_documents": 5,
+        "first_title": "Судовой журнал",
+        "first_page": 60
+      }
+    ],
+    "hybrid": [
+      {
+        "query": "Почему свистел редуктор при пуске?",
+        "kind": "txt",
+        "position": 0,
+        "fact": "При запуске редуктора слышался свист из-за перекошенного ремня.",
+        "evidence": [
+          {
+            "ordinal": 0,
+            "page": null,
+            "start_token": 4
+          }
+        ],
+        "document_rank": 1,
+        "best_page": null,
+        "supported": true,
+        "returned_documents": 5,
+        "first_title": "Протокол испытаний",
+        "first_page": null
+      },
+      {
+        "query": "Чем устранили подтекание на фланце?",
+        "kind": "txt",
+        "position": 1780,
+        "fact": "Для остановки течи поставили пробковую прокладку на фланец.",
+        "evidence": [
+          {
+            "ordinal": 8,
+            "page": null,
+            "start_token": 578
+          }
+        ],
+        "document_rank": null,
+        "best_page": null,
+        "supported": false,
+        "returned_documents": 5,
+        "first_title": "Итоги партии",
+        "first_page": 2
+      },
+      {
+        "query": "Какого цвета стала защитная муфта?",
+        "kind": "txt",
+        "position": 3599,
+        "fact": "Защитную муфту покрасили охрой, чтобы отличать от запасной.",
+        "evidence": [
+          {
+            "ordinal": 17,
+            "page": null,
+            "start_token": 658
+          }
+        ],
+        "document_rank": 5,
+        "best_page": null,
+        "supported": true,
+        "returned_documents": 5,
+        "first_title": "Примерка",
+        "first_page": null
+      },
+      {
+        "query": "Что мешало компасу показывать верное направление?",
+        "kind": "pdf",
+        "position": 1,
+        "fact": "Компас на палубе отклонялся из-за железного ящика у стойки.",
+        "evidence": [
+          {
+            "ordinal": 0,
+            "page": 1,
+            "start_token": 31
+          }
+        ],
+        "document_rank": 2,
+        "best_page": 1,
+        "supported": true,
+        "returned_documents": 5,
+        "first_title": "Разбор дебютов",
+        "first_page": null
+      },
+      {
+        "query": "В каком месте измеряли осадку судна?",
+        "kind": "pdf",
+        "position": 30,
+        "fact": "Для проверки осадки судна выбрали створ у мельницы.",
+        "evidence": [
+          {
+            "ordinal": 29,
+            "page": 30,
+            "start_token": 32
+          }
+        ],
+        "document_rank": 1,
+        "best_page": 30,
+        "supported": true,
+        "returned_documents": 1,
+        "first_title": "Судовой журнал",
+        "first_page": 30
+      },
+      {
+        "query": "Каким световым сигналом пользовались ночью?",
+        "kind": "pdf",
+        "position": 60,
+        "fact": "Ночной сигнал подавали тремя короткими вспышками синего фонаря.",
+        "evidence": [
+          {
+            "ordinal": 59,
+            "page": 60,
+            "start_token": 32
+          }
+        ],
+        "document_rank": 1,
+        "best_page": 60,
+        "supported": true,
+        "returned_documents": 5,
+        "first_title": "Судовой журнал",
+        "first_page": 60
+      }
+    ]
+  }
+}

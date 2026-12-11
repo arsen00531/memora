@@ -1,0 +1,874 @@
+{
+  "model": "e5-small-int8:614241f622f53c4eeff9890bdc4f31cfecc418b3:mean-v1",
+  "split": "dev",
+  "labels_sha256": "f59bce2de6c15a21f7b63e2c6e0c013d8962979d549e16cf0f50bc384e2c6b91",
+  "python": "3.12.15",
+  "numpy": "2.5.5",
+  "onnxruntime": "1.32.0",
+  "summary": {
+    "baseline": {
+      "total": 100,
+      "assigned": 62,
+      "correct": 42,
+      "wrong": 20,
+      "missed": 37,
+      "correct_abstention": 1,
+      "errors_by_expected": {
+        "-": 4,
+        "craft": 8,
+        "culture": 11,
+        "culture,science": 1,
+        "design": 1,
+        "design,craft": 1,
+        "design,culture": 1,
+        "food": 2,
+        "nature": 5,
+        "science": 4,
+        "science,culture": 1,
+        "science,travel": 1,
+        "sport": 8,
+        "sport,travel": 4,
+        "tech": 3,
+        "tech,finance": 1,
+        "tech,science": 1
+      }
+    },
+    "candidate": {
+      "total": 100,
+      "assigned": 70,
+      "correct": 53,
+      "wrong": 17,
+      "missed": 28,
+      "correct_abstention": 2,
+      "errors_by_expected": {
+        "-": 3,
+        "craft": 7,
+        "culture": 5,
+        "culture,science": 1,
+        "design": 2,
+        "design,craft": 1,
+        "design,culture": 1,
+        "nature": 2,
+        "science": 3,
+        "science,culture": 1,
+        "science,travel": 1,
+        "sport": 4,
+        "sport,travel": 7,
+        "tech": 3,
+        "tech,finance": 1,
+        "tech,science": 1,
+        "travel": 2
+      }
+    }
+  },
+  "results": [
+    {
+      "id": "m001",
+      "allowed": [
+        "food"
+      ],
+      "baseline": "food",
+      "candidate": "food"
+    },
+    {
+      "id": "m002",
+      "allowed": [
+        "sport"
+      ],
+      "baseline": "science",
+      "candidate": "sport"
+    },
+    {
+      "id": "m003",
+      "allowed": [
+        "travel"
+      ],
+      "baseline": "travel",
+      "candidate": "travel"
+    },
+    {
+      "id": "m004",
+      "allowed": [
+        "tech"
+      ],
+      "baseline": null,
+      "candidate": null
+    },
+    {
+      "id": "m005",
+      "allowed": [
+        "sport"
+      ],
+      "baseline": "travel",
+      "candidate": null
+    },
+    {
+      "id": "m006",
+      "allowed": [
+        "tech",
+        "science"
+      ],
+      "baseline": "science",
+      "candidate": "science"
+    },
+    {
+      "id": "m007",
+      "allowed": [
+        "design",
+        "craft"
+      ],
+      "baseline": "culture",
+      "candidate": "culture"
+    },
+    {
+      "id": "m008",
+      "allowed": [],
+      "baseline": "craft",
+      "candidate": "craft"
+    },
+    {
+      "id": "m009",
+      "allowed": [
+        "travel"
+      ],
+      "baseline": "travel",
+      "candidate": null
+    },
+    {
+      "id": "m010",
+      "allowed": [
+        "nature"
+      ],
+      "baseline": "design",
+      "candidate": null
+    },
+    {
+      "id": "m011",
+      "allowed": [
+        "tech"
+      ],
+      "baseline": null,
+      "candidate": null
+    },
+    {
+      "id": "m012",
+      "allowed": [
+        "science",
+        "travel"
+      ],
+      "baseline": null,
+      "candidate": "food"
+    },
+    {
+      "id": "m013",
+      "allowed": [
+        "craft"
+      ],
+      "baseline": null,
+      "candidate": "craft"
+    },
+    {
+      "id": "m014",
+      "allowed": [
+        "craft"
+      ],
+      "baseline": "craft",
+      "candidate": "craft"
+    },
+    {
+      "id": "m015",
+      "allowed": [
+        "science"
+      ],
+      "baseline": null,
+      "candidate": null
+    },
+    {
+      "id": "m016",
+      "allowed": [
+        "craft"
+      ],
+      "baseline": "craft",
+      "candidate": null
+    },
+    {
+      "id": "m017",
+      "allowed": [
+        "culture"
+      ],
+      "baseline": null,
+      "candidate": null
+    },
+    {
+      "id": "m018",
+      "allowed": [
+        "craft"
+      ],
+      "baseline": null,
+      "candidate": "craft"
+    },
+    {
+      "id": "m019",
+      "allowed": [
+        "sport",
+        "travel"
+      ],
+      "baseline": "tech",
+      "candidate": "tech"
+    },
+    {
+      "id": "m020",
+      "allowed": [
+        "sport"
+      ],
+      "baseline": null,
+      "candidate": "sport"
+    },
+    {
+      "id": "m021",
+      "allowed": [],
+      "baseline": "nature",
+      "candidate": "nature"
+    },
+    {
+      "id": "m022",
+      "allowed": [
+        "culture"
+      ],
+      "baseline": "culture",
+      "candidate": "culture"
+    },
+    {
+      "id": "m023",
+      "allowed": [
+        "design"
+      ],
+      "baseline": "design",
+      "candidate": null
+    },
+    {
+      "id": "m024",
+      "allowed": [
+        "science"
+      ],
+      "baseline": "science",
+      "candidate": "science"
+    },
+    {
+      "id": "m025",
+      "allowed": [
+        "sport"
+      ],
+      "baseline": null,
+      "candidate": null
+    },
+    {
+      "id": "m026",
+      "allowed": [
+        "craft"
+      ],
+      "baseline": null,
+      "candidate": "craft"
+    },
+    {
+      "id": "m027",
+      "allowed": [
+        "science"
+      ],
+      "baseline": "science",
+      "candidate": "science"
+    },
+    {
+      "id": "m028",
+      "allowed": [
+        "culture"
+      ],
+      "baseline": null,
+      "candidate": "culture"
+    },
+    {
+      "id": "m029",
+      "allowed": [
+        "craft"
+      ],
+      "baseline": "craft",
+      "candidate": "food"
+    },
+    {
+      "id": "m030",
+      "allowed": [],
+      "baseline": "craft",
+      "candidate": null
+    },
+    {
+      "id": "m031",
+      "allowed": [
+        "culture"
+      ],
+      "baseline": null,
+      "candidate": null
+    },
+    {
+      "id": "m032",
+      "allowed": [
+        "sport",
+        "travel"
+      ],
+      "baseline": null,
+      "candidate": null
+    },
+    {
+      "id": "m033",
+      "allowed": [],
+      "baseline": "craft",
+      "candidate": "craft"
+    },
+    {
+      "id": "m034",
+      "allowed": [
+        "travel"
+      ],
+      "baseline": "travel",
+      "candidate": null
+    },
+    {
+      "id": "m035",
+      "allowed": [
+        "culture"
+      ],
+      "baseline": "culture",
+      "candidate": "culture"
+    },
+    {
+      "id": "m036",
+      "allowed": [
+        "culture"
+      ],
+      "baseline": null,
+      "candidate": "travel"
+    },
+    {
+      "id": "m037",
+      "allowed": [
+        "craft"
+      ],
+      "baseline": "craft",
+      "candidate": "craft"
+    },
+    {
+      "id": "m038",
+      "allowed": [
+        "sport",
+        "travel"
+      ],
+      "baseline": null,
+      "candidate": null
+    },
+    {
+      "id": "m039",
+      "allowed": [
+        "science",
+        "culture"
+      ],
+      "baseline": "travel",
+      "candidate": "travel"
+    },
+    {
+      "id": "m040",
+      "allowed": [
+        "design"
+      ],
+      "baseline": "design",
+      "candidate": "design"
+    },
+    {
+      "id": "m041",
+      "allowed": [
+        "sport",
+        "travel"
+      ],
+      "baseline": "sport",
+      "candidate": "sport"
+    },
+    {
+      "id": "m042",
+      "allowed": [
+        "craft"
+      ],
+      "baseline": "craft",
+      "candidate": "craft"
+    },
+    {
+      "id": "m043",
+      "allowed": [
+        "tech",
+        "science"
+      ],
+      "baseline": null,
+      "candidate": null
+    },
+    {
+      "id": "m044",
+      "allowed": [
+        "nature"
+      ],
+      "baseline": null,
+      "candidate": "nature"
+    },
+    {
+      "id": "m045",
+      "allowed": [
+        "food"
+      ],
+      "baseline": "food",
+      "candidate": "food"
+    },
+    {
+      "id": "m046",
+      "allowed": [
+        "food"
+      ],
+      "baseline": null,
+      "candidate": "food"
+    },
+    {
+      "id": "m047",
+      "allowed": [
+        "culture",
+        "science"
+      ],
+      "baseline": null,
+      "candidate": null
+    },
+    {
+      "id": "m048",
+      "allowed": [
+        "travel"
+      ],
+      "baseline": "travel",
+      "candidate": "travel"
+    },
+    {
+      "id": "m049",
+      "allowed": [
+        "science"
+      ],
+      "baseline": "science",
+      "candidate": "science"
+    },
+    {
+      "id": "m050",
+      "allowed": [
+        "nature"
+      ],
+      "baseline": "nature",
+      "candidate": "nature"
+    },
+    {
+      "id": "m051",
+      "allowed": [
+        "sport",
+        "travel"
+      ],
+      "baseline": "travel",
+      "candidate": null
+    },
+    {
+      "id": "m052",
+      "allowed": [
+        "sport"
+      ],
+      "baseline": null,
+      "candidate": "sport"
+    },
+    {
+      "id": "m053",
+      "allowed": [
+        "science"
+      ],
+      "baseline": null,
+      "candidate": null
+    },
+    {
+      "id": "m054",
+      "allowed": [
+        "craft"
+      ],
+      "baseline": null,
+      "candidate": null
+    },
+    {
+      "id": "m055",
+      "allowed": [
+        "sport",
+        "travel"
+      ],
+      "baseline": "sport",
+      "candidate": "sport"
+    },
+    {
+      "id": "m056",
+      "allowed": [
+        "design"
+      ],
+      "baseline": "design",
+      "candidate": "design"
+    },
+    {
+      "id": "m057",
+      "allowed": [
+        "craft"
+      ],
+      "baseline": null,
+      "candidate": null
+    },
+    {
+      "id": "m058",
+      "allowed": [
+        "sport",
+        "travel"
+      ],
+      "baseline": "sport",
+      "candidate": "sport"
+    },
+    {
+      "id": "m059",
+      "allowed": [
+        "nature"
+      ],
+      "baseline": null,
+      "candidate": "nature"
+    },
+    {
+      "id": "m060",
+      "allowed": [
+        "food"
+      ],
+      "baseline": "travel",
+      "candidate": "food"
+    },
+    {
+      "id": "m061",
+      "allowed": [
+        "food"
+      ],
+      "baseline": "food",
+      "candidate": "food"
+    },
+    {
+      "id": "m062",
+      "allowed": [
+        "culture"
+      ],
+      "baseline": "culture",
+      "candidate": "culture"
+    },
+    {
+      "id": "m063",
+      "allowed": [
+        "nature"
+      ],
+      "baseline": "nature",
+      "candidate": "nature"
+    },
+    {
+      "id": "m064",
+      "allowed": [
+        "craft"
+      ],
+      "baseline": null,
+      "candidate": "nature"
+    },
+    {
+      "id": "m065",
+      "allowed": [
+        "nature"
+      ],
+      "baseline": "nature",
+      "candidate": "nature"
+    },
+    {
+      "id": "m066",
+      "allowed": [
+        "science"
+      ],
+      "baseline": null,
+      "candidate": "science"
+    },
+    {
+      "id": "m067",
+      "allowed": [
+        "culture"
+      ],
+      "baseline": "culture",
+      "candidate": "culture"
+    },
+    {
+      "id": "m068",
+      "allowed": [],
+      "baseline": null,
+      "candidate": null
+    },
+    {
+      "id": "m069",
+      "allowed": [
+        "craft"
+      ],
+      "baseline": "craft",
+      "candidate": null
+    },
+    {
+      "id": "m070",
+      "allowed": [
+        "design",
+        "culture"
+      ],
+      "baseline": "craft",
+      "candidate": "craft"
+    },
+    {
+      "id": "m071",
+      "allowed": [
+        "culture"
+      ],
+      "baseline": "culture",
+      "candidate": "culture"
+    },
+    {
+      "id": "m072",
+      "allowed": [
+        "craft"
+      ],
+      "baseline": null,
+      "candidate": "craft"
+    },
+    {
+      "id": "m073",
+      "allowed": [
+        "sport",
+        "travel"
+      ],
+      "baseline": "travel",
+      "candidate": null
+    },
+    {
+      "id": "m074",
+      "allowed": [
+        "culture"
+      ],
+      "baseline": null,
+      "candidate": "culture"
+    },
+    {
+      "id": "m075",
+      "allowed": [
+        "sport",
+        "travel"
+      ],
+      "baseline": "travel",
+      "candidate": null
+    },
+    {
+      "id": "m076",
+      "allowed": [
+        "sport"
+      ],
+      "baseline": null,
+      "candidate": null
+    },
+    {
+      "id": "m077",
+      "allowed": [
+        "science"
+      ],
+      "baseline": "science",
+      "candidate": "science"
+    },
+    {
+      "id": "m078",
+      "allowed": [
+        "tech"
+      ],
+      "baseline": "tech",
+      "candidate": "tech"
+    },
+    {
+      "id": "m079",
+      "allowed": [
+        "craft"
+      ],
+      "baseline": "craft",
+      "candidate": "craft"
+    },
+    {
+      "id": "m080",
+      "allowed": [
+        "nature"
+      ],
+      "baseline": null,
+      "candidate": "nature"
+    },
+    {
+      "id": "m081",
+      "allowed": [
+        "culture"
+      ],
+      "baseline": "travel",
+      "candidate": "travel"
+    },
+    {
+      "id": "m082",
+      "allowed": [
+        "culture"
+      ],
+      "baseline": "craft",
+      "candidate": "craft"
+    },
+    {
+      "id": "m083",
+      "allowed": [
+        "culture"
+      ],
+      "baseline": "craft",
+      "candidate": "culture"
+    },
+    {
+      "id": "m084",
+      "allowed": [
+        "culture"
+      ],
+      "baseline": null,
+      "candidate": "culture"
+    },
+    {
+      "id": "m085",
+      "allowed": [
+        "craft"
+      ],
+      "baseline": "science",
+      "candidate": "science"
+    },
+    {
+      "id": "m086",
+      "allowed": [
+        "sport"
+      ],
+      "baseline": null,
+      "candidate": "sport"
+    },
+    {
+      "id": "m087",
+      "allowed": [
+        "nature"
+      ],
+      "baseline": "nature",
+      "candidate": "nature"
+    },
+    {
+      "id": "m088",
+      "allowed": [
+        "science"
+      ],
+      "baseline": "nature",
+      "candidate": "nature"
+    },
+    {
+      "id": "m089",
+      "allowed": [
+        "nature"
+      ],
+      "baseline": "nature",
+      "candidate": "nature"
+    },
+    {
+      "id": "m090",
+      "allowed": [
+        "travel"
+      ],
+      "baseline": "travel",
+      "candidate": "travel"
+    },
+    {
+      "id": "m091",
+      "allowed": [
+        "sport"
+      ],
+      "baseline": "travel",
+      "candidate": null
+    },
+    {
+      "id": "m092",
+      "allowed": [
+        "culture"
+      ],
+      "baseline": null,
+      "candidate": "culture"
+    },
+    {
+      "id": "m093",
+      "allowed": [
+        "nature"
+      ],
+      "baseline": "science",
+      "candidate": null
+    },
+    {
+      "id": "m094",
+      "allowed": [
+        "culture"
+      ],
+      "baseline": null,
+      "candidate": "culture"
+    },
+    {
+      "id": "m095",
+      "allowed": [
+        "design"
+      ],
+      "baseline": null,
+      "candidate": null
+    },
+    {
+      "id": "m096",
+      "allowed": [
+        "tech"
+      ],
+      "baseline": "tech",
+      "candidate": "tech"
+    },
+    {
+      "id": "m097",
+      "allowed": [
+        "sport"
+      ],
+      "baseline": "sport",
+      "candidate": "sport"
+    },
+    {
+      "id": "m098",
+      "allowed": [
+        "tech",
+        "finance"
+      ],
+      "baseline": null,
+      "candidate": "travel"
+    },
+    {
+      "id": "m099",
+      "allowed": [
+        "sport",
+        "travel"
+      ],
+      "baseline": null,
+      "candidate": null
+    },
+    {
+      "id": "m100",
+      "allowed": [
+        "tech"
+      ],
+      "baseline": "design",
+      "candidate": "design"
+    }
+  ]
+}

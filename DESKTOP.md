@@ -1,8 +1,8 @@
-# Memora 0.5.0 для Windows x64
+# Memora 0.5.1 для Windows x64
 
 ## Запуск
 
-В рабочей папке можно запустить [memora.exe](src-tauri/target/release/memora.exe). Рядом должна остаться папка engine. Для переноса используйте [установщик](src-tauri/target/release/bundle/nsis/Memora_0.5.0_x64-setup.exe). Сборки локальные, без цифровой подписи, в Git не входят.
+В рабочей папке можно запустить [memora.exe](src-tauri/target/release/memora.exe). Рядом должна остаться папка engine. Для переноса скачайте установщик со страницы файла кнопкой Download raw file. Пакет включает обновлённое ядро, E5 Small INT8 и автономный установщик WebView2 x64. Размер 434 601 908 байт. Сборка без цифровой подписи. [Установщик 0.5.1](https://github.com/arsen00531/memora/blob/v0.5.1/distribution/Memora_0.5.1_x64-setup.exe) · [SHA-256](distribution/SHA256SUMS).
 
 1. Нажмите «Добавить» → «Выбрать PDF или TXT» и выберите [Разбор схемы](benchmark/materials/m015%20Разбор%20схемы.pdf).
 2. На главной введите «Почему из анализа исключили изолированные вершины?» и нажмите Enter. Ctrl+K выделяет запрос в активном окне.

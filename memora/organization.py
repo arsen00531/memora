@@ -83,7 +83,7 @@ def analyze(lib, background):
     if not model:
         return
     import numpy as np
-    from .semantic import Retrieval
+    from .semantic import Retrieval, encode_for_index, store_windows
     rev = REVISION + model.key
     pending = db.execute("""SELECT a.id FROM available a
         LEFT JOIN assignments x ON x.material=a.id AND x.revision=?
@@ -108,10 +108,13 @@ def analyze(lib, background):
             continue
         vectors = {i: np.frombuffer(blob, "<f4") for i, _, blob, _ in rows if blob}
         missing = [(i, text) for i, text, blob, _ in rows if not blob]
+        windows = {}
         for start in range(0, len(missing), 8):
             background.check()
             ids, texts = zip(*missing[start:start+8])
-            vectors.update(zip(ids, model.encode(texts)))
+            means, blobs = encode_for_index(model, texts)
+            vectors.update(zip(ids, means))
+            windows.update(zip(ids, blobs))
         clean = passages(rows)
         changed = [(i, clean[i]) for i, body, _, _ in rows if i in clean and clean[i] != body]
         extras = {}
@@ -129,6 +132,7 @@ def analyze(lib, background):
                 continue
             db.executemany("INSERT OR IGNORE INTO embeddings VALUES(?,?,?,?)",
                            [(model.key, i, model.dim, vectors[i].tobytes()) for i, _ in missing])
+            store_windows(db, model.key, windows.items())
             db.executemany("INSERT OR REPLACE INTO embeddings VALUES(?,?,?,?)",
                            [(rev, i, model.dim, v.tobytes()) for i, v in extras.items()])
             db.execute("INSERT OR REPLACE INTO assignments VALUES(?,?,?,?,?)",

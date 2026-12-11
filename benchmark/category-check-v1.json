@@ -1,0 +1,250 @@
+{
+  "model": "e5-small-int8:614241f622f53c4eeff9890bdc4f31cfecc418b3:mean-v1",
+  "split": "check",
+  "labels_sha256": "e7ec69535bd9b44ecdba1a8b26c90428607799bd49a9bddad0789c21ee704bca",
+  "python": "3.12.15",
+  "numpy": "2.5.5",
+  "onnxruntime": "1.32.0",
+  "summary": {
+    "baseline": {
+      "total": 26,
+      "assigned": 18,
+      "correct": 15,
+      "wrong": 3,
+      "missed": 6,
+      "correct_abstention": 2,
+      "errors_by_expected": {
+        "-": 2,
+        "craft": 1,
+        "culture": 1,
+        "nature": 1,
+        "science": 1,
+        "sport": 1,
+        "tech": 2
+      }
+    },
+    "candidate": {
+      "total": 26,
+      "assigned": 12,
+      "correct": 11,
+      "wrong": 1,
+      "missed": 11,
+      "correct_abstention": 3,
+      "errors_by_expected": {
+        "-": 1,
+        "craft": 2,
+        "culture": 1,
+        "culture,science": 1,
+        "design": 2,
+        "nature": 1,
+        "science": 1,
+        "sport": 1,
+        "tech": 2
+      }
+    }
+  },
+  "results": [
+    {
+      "id": "c01",
+      "allowed": [
+        "tech"
+      ],
+      "baseline": null,
+      "candidate": null
+    },
+    {
+      "id": "c02",
+      "allowed": [
+        "tech"
+      ],
+      "baseline": null,
+      "candidate": null
+    },
+    {
+      "id": "c03",
+      "allowed": [
+        "science"
+      ],
+      "baseline": "science",
+      "candidate": "science"
+    },
+    {
+      "id": "c04",
+      "allowed": [
+        "science"
+      ],
+      "baseline": "nature",
+      "candidate": null
+    },
+    {
+      "id": "c05",
+      "allowed": [
+        "design"
+      ],
+      "baseline": "design",
+      "candidate": null
+    },
+    {
+      "id": "c06",
+      "allowed": [
+        "design"
+      ],
+      "baseline": "design",
+      "candidate": null
+    },
+    {
+      "id": "c07",
+      "allowed": [
+        "culture"
+      ],
+      "baseline": "culture",
+      "candidate": null
+    },
+    {
+      "id": "c08",
+      "allowed": [
+        "culture"
+      ],
+      "baseline": null,
+      "candidate": "culture"
+    },
+    {
+      "id": "c09",
+      "allowed": [
+        "sport"
+      ],
+      "baseline": "sport",
+      "candidate": "sport"
+    },
+    {
+      "id": "c10",
+      "allowed": [
+        "sport"
+      ],
+      "baseline": null,
+      "candidate": null
+    },
+    {
+      "id": "c11",
+      "allowed": [
+        "nature"
+      ],
+      "baseline": null,
+      "candidate": null
+    },
+    {
+      "id": "c12",
+      "allowed": [
+        "nature"
+      ],
+      "baseline": "nature",
+      "candidate": "nature"
+    },
+    {
+      "id": "c13",
+      "allowed": [
+        "craft"
+      ],
+      "baseline": "craft",
+      "candidate": null
+    },
+    {
+      "id": "c14",
+      "allowed": [
+        "craft"
+      ],
+      "baseline": null,
+      "candidate": null
+    },
+    {
+      "id": "c15",
+      "allowed": [
+        "food"
+      ],
+      "baseline": "food",
+      "candidate": "food"
+    },
+    {
+      "id": "c16",
+      "allowed": [
+        "food"
+      ],
+      "baseline": "food",
+      "candidate": "food"
+    },
+    {
+      "id": "c17",
+      "allowed": [
+        "finance"
+      ],
+      "baseline": "finance",
+      "candidate": "finance"
+    },
+    {
+      "id": "c18",
+      "allowed": [
+        "finance"
+      ],
+      "baseline": "finance",
+      "candidate": "finance"
+    },
+    {
+      "id": "c19",
+      "allowed": [
+        "travel"
+      ],
+      "baseline": "travel",
+      "candidate": "travel"
+    },
+    {
+      "id": "c20",
+      "allowed": [
+        "travel"
+      ],
+      "baseline": "travel",
+      "candidate": "travel"
+    },
+    {
+      "id": "c21",
+      "allowed": [],
+      "baseline": "travel",
+      "candidate": "travel"
+    },
+    {
+      "id": "c22",
+      "allowed": [],
+      "baseline": null,
+      "candidate": null
+    },
+    {
+      "id": "c23",
+      "allowed": [],
+      "baseline": "travel",
+      "candidate": null
+    },
+    {
+      "id": "c24",
+      "allowed": [],
+      "baseline": null,
+      "candidate": null
+    },
+    {
+      "id": "c25",
+      "allowed": [
+        "culture",
+        "science"
+      ],
+      "baseline": "science",
+      "candidate": null
+    },
+    {
+      "id": "c26",
+      "allowed": [
+        "nature",
+        "science"
+      ],
+      "baseline": "science",
+      "candidate": "science"
+    }
+  ]
+}

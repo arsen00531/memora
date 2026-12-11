@@ -151,9 +151,11 @@ class Library:
                     db.execute("INSERT INTO lex(rowid,title,body) VALUES(?,?,?)",
                                (fid, normalize(title), normalize(body)))
                     if vectors:
-                        model, dim, values = vectors
+                        from .semantic import store_windows
+                        model, dim, values, windows = vectors
                         db.execute("INSERT INTO embeddings VALUES (?,?,?,?)",
                                    (model, fid, dim, values[ordinal]))
+                        store_windows(db, model, [(fid, windows[ordinal])])
                     ordinal += 1
         return dict(id=key, title=title, kind=kind, status=status, fragments=ordinal,
                     empty_pages=empty, encoding=encoding)

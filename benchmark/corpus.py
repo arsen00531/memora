@@ -32,7 +32,7 @@ def render(doc, path):
         c.setFillColorRGB(.26, .22, .62)
         c.rect(32, height - 52, 36, 4, fill=1, stroke=0)
         c.setFont("Body", 10)
-        c.drawRightString(width - 32, height - 54, f"{n} / 3")
+        c.drawRightString(width - 32, height - 54, f"{n} / {len(doc['pages'])}")
         c.drawString(32, 32, doc["title"])
         size = 25 if n == 1 else 16
         c.setFont("Body", size)

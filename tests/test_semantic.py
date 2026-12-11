@@ -31,6 +31,62 @@ class SearchTest(unittest.TestCase):
         self.assertEqual(index.search([1, 0]), [(3, 1.0)])
         self.assertEqual(fuse([3, 4], [1, 4])[0][0], 4)
 
+    def test_multiple_windows_rank_once_before_limit(self):
+        index = ExactIndex(2)
+        index.rebuild([(8, [[1, 0], [1, 0]]), (2, [0, 1])])
+        self.assertEqual(index.search([1, 0], 2), [(8, 1.0), (2, 0.0)])
+        index.upsert([(3, [0, 1])])
+        index.delete([2])
+        self.assertEqual(index.search([1, 0], 2), [(8, 1.0), (3, 0.0)])
+
+    @unittest.skipUnless((MODELS / "small-int8/model.onnx").is_file(), "No local model")
+    def test_upgrade_restart_background_edit_and_delete_windows(self):
+        from memora.worker import Worker
+        from memora.organization import analyze
+        model = Encoder("small-int8")
+        text = "электромеханических преобразователей " * 100 + "опора редуктора"
+        with Library(self.path) as lib:
+            mid = lib.add_note(text)["id"]
+            old = Retrieval(lib, model, window_search=False)
+            self.assertEqual(old.sync(), 1)
+            mean = lib.db.execute("SELECT vector FROM embeddings").fetchone()[0]
+            worker = Worker(lib)
+            worker.encoder = model
+            worker.dispatch("rename_category", {"id": "tech", "name": "Проекты"})
+            hit = worker.dispatch("search", {"query": "редуктор"})["hits"][0]
+            self.assertEqual(hit["id"], mid)
+            values = lib.db.execute("SELECT windows FROM search_window_cache").fetchone()[0]
+            self.assertGreaterEqual(len(values), 2 * len(mean))
+            self.assertEqual(mean, lib.db.execute("SELECT vector FROM embeddings").fetchone()[0])
+            vector = model.encode(["редуктор"], query=True)[0]
+            windows = np.frombuffer(values, "<f4").reshape(-1, model.dim)
+            self.assertAlmostEqual(hit["score"], float((windows @ vector).max()), places=5)
+
+        with Library(self.path) as lib:
+            worker = Worker(lib)
+            worker.encoder = model
+            with patch("memora.semantic.encode_for_index", side_effect=AssertionError("re-encoded")):
+                self.assertEqual(worker.dispatch("search", {"query": "редуктор"})["hits"][0]["id"], mid)
+            self.assertEqual(lib.db.execute("SELECT custom FROM categories WHERE id='tech'").fetchone()[0],
+                             "Проекты")
+            lib.edit_note(mid, "замена детали")
+            self.assertEqual(lib.db.execute("SELECT count(*) FROM search_window_cache").fetchone()[0], 0)
+            list(analyze(lib, worker.background))
+            self.assertEqual(lib.db.execute("SELECT windows FROM search_window_cache").fetchone()[0], None)
+            path = self.path.with_suffix(".txt")
+            path.write_text(text, encoding="utf-8")
+            worker.dispatch("enqueue", {"paths": [str(path)]})
+            worker.background.manual(lib)
+            self.assertFalse(worker.background.errors)
+            self.assertEqual(lib.db.execute(
+                "SELECT count(*) FROM search_window_cache WHERE windows IS NOT NULL").fetchone()[0], 1)
+            other = worker.dispatch("search", {"query": "опора редуктора"})["hits"][0]["id"]
+            self.assertNotEqual(other, mid)
+            lib.delete(other)
+            self.assertEqual(lib.db.execute(
+                "SELECT count(*) FROM search_window_cache WHERE windows IS NOT NULL").fetchone()[0], 0)
+            self.assertEqual([r["id"] for r in worker.dispatch("search", {"query": "опора"})["hits"]], [mid])
+
     def test_edit_removes_old_vectors(self):
         class Fake:
             dim = 2

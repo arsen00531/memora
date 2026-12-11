@@ -139,14 +139,17 @@ class Background:
         model = self.encoder()
         vectors = None
         if model:
-            from .semantic import Retrieval
+            from .semantic import Retrieval, encode_for_index
             Retrieval(lib, model)  # Ensure the vector table exists before publication.
             bodies = [body for _, text in pages for _, _, body in chunks(text)]
             values = []
+            windows = []
             for start in range(0, len(bodies), 8):
                 check()
-                values.extend(v.tobytes() for v in model.encode(bodies[start:start+8]))
-            vectors = model.key, model.dim, values
+                means, blobs = encode_for_index(model, bodies[start:start+8])
+                values.extend(v.tobytes() for v in means)
+                windows.extend(blobs)
+            vectors = model.key, model.dim, values, windows
         check()
         if before != stamp(path):
             raise OSError("changing")
