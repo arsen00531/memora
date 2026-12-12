@@ -178,3 +178,104 @@ class SearchTest(unittest.TestCase):
             raw = encoder.session.run(None, inputs)[0][0]
             mean = raw.mean(axis=0, dtype=np.float64)
             np.testing.assert_allclose(vector, mean / np.linalg.norm(mean), atol=1e-5)
+
+    def test_argpartition_matches_stable_argsort_with_ties(self):
+        rng = np.random.default_rng(7)
+        n = 1200
+        vecs = rng.standard_normal((n, 4)).astype("<f4")
+        vecs /= np.linalg.norm(vecs, axis=1, keepdims=True)
+        # Force many identical scores on the top-50 boundary to exercise tie handling.
+        for i in range(40, 80):
+            vecs[i] = np.array([1.0, 0.0, 0.0, 0.0], dtype="<f4")
+        rows = [(i + 1, vecs[i].tobytes()) for i in range(n)]
+        index = ExactIndex(4)
+        index.load_ordered(n, n, rows)
+        query = np.array([1.0, 0.0, 0.0, 0.0], dtype="<f4")
+        got = index.search(query, 50)
+        scores = index.matrix @ query
+        order = np.argsort(-scores, kind="stable")[:50]
+        expected = [(int(index.ids[i]), float(scores[i])) for i in order]
+        self.assertEqual(got, expected)
+
+    def test_iterative_candidate_expansion_returns_full_limit(self):
+        class Fake:
+            dim = 2
+            key = "expand"
+
+            def encode(self, texts, query=False):
+                out = []
+                for t in texts:
+                    if "журнал" in t:
+                        out.append([1.0, 0.0])
+                    elif "заметка" in t:
+                        out.append([0.8, 0.6])
+                    else:
+                        out.append([0.0, 1.0])
+                return np.array(out, dtype="<f4")
+
+        with Library(self.path) as lib:
+            # One 70-page PDF-like material where all 70 fragments score 1.0
+            pages = [(p, f"Страница {p} судовой журнал осадка") for p in range(1, 71)]
+            pdf_id = lib._publish("Большой журнал", "pdf", pages, [])["id"]
+            note_ids = [lib.add_note(f"Связанная заметка {i} про осадку")["id"] for i in range(5)]
+            engine = Retrieval(lib, Fake())
+            sem_hits = engine.search("судовой журнал", mode="semantic", limit=5)
+            self.assertEqual(len(sem_hits), 5)
+            self.assertEqual(sem_hits[0]["id"], pdf_id)
+            self.assertEqual(len({h["id"] for h in sem_hits}), 5)
+            self.assertTrue(all(h["id"] in note_ids for h in sem_hits[1:]))
+            hyb_hits = engine.search("судовой журнал", mode="hybrid", limit=5)
+            self.assertEqual(len(hyb_hits), 5)
+
+    def test_migration_allows_concurrent_write_and_delete(self):
+        import threading
+        import time
+
+        class Fake:
+            dim = 2
+            key = "mig"
+
+            def encode(self, texts, query=False):
+                return np.array([[1.0, 0.0] for _ in texts], dtype="<f4")
+
+        with Library(self.path) as lib:
+            mids = [lib.add_note(f"Старый материал {i}")["id"] for i in range(40)]
+            old = Retrieval(lib, Fake(), window_search=False)
+            self.assertEqual(old.sync(), 40)
+
+        writer_result = {"ok": False, "error": None}
+        deleted_mid = mids[-1]
+
+        with Library(self.path) as lib:
+            engine = Retrieval(lib, Fake(), window_search=True)
+            orig_fill = engine._fill_windows
+
+            fired = False
+
+            def slow_fill(db, model):
+                nonlocal fired
+                if fired:
+                    return orig_fill(db, model)
+                fired = True
+                # Trigger a concurrent write and delete during migration.
+                def concurrent():
+                    try:
+                        with Library(self.path) as lib2:
+                            lib2.add_note("Параллельная запись во время миграции")
+                            lib2.delete(deleted_mid)
+                        writer_result["ok"] = True
+                    except Exception as exc:
+                        writer_result["error"] = f"{type(exc).__name__}: {exc}"
+
+                t = threading.Thread(target=concurrent)
+                t.start()
+                orig_fill(db, model)
+                t.join(timeout=10)
+
+            engine._fill_windows = slow_fill
+            engine.sync()
+            self.assertTrue(writer_result["ok"], writer_result["error"])
+            # Next search sees the concurrent commit and excludes the deleted material.
+            hits = engine.search("Старый", limit=100)
+            self.assertNotIn(deleted_mid, [h["id"] for h in hits])
+            self.assertEqual(len(hits), 40)  # 39 remaining + 1 concurrent note

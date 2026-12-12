@@ -108,6 +108,31 @@ class ExactIndex:
         if len(self.matrix) != len(self.ids):
             self.starts = np.cumsum([0] + [len(b) for b in blocks[:-1]], dtype=np.int64)
 
+    def load_ordered(self, n_ids, n_vecs, rows):
+        """Stream pre-ordered (fragment_id, blob) rows directly into preallocated arrays."""
+        self.ids = np.empty(0, dtype=np.int64)
+        self.matrix = np.empty((0, self.dim), dtype="<f4")
+        self.starts = None
+        if n_ids <= 0 or n_vecs <= 0:
+            return
+        ids = np.empty(n_ids, dtype=np.int64)
+        matrix = np.empty((n_vecs, self.dim), dtype="<f4")
+        starts = np.empty(n_ids, dtype=np.int64) if n_vecs != n_ids else None
+        pos = 0
+        idx = 0
+        for fid, blob in rows:
+            vec = np.frombuffer(blob, "<f4").reshape(-1, self.dim)
+            step = len(vec)
+            ids[idx] = fid
+            if starts is not None:
+                starts[idx] = pos
+            matrix[pos:pos + step] = vec
+            pos += step
+            idx += 1
+        self.ids = ids[:idx]
+        self.matrix = matrix[:pos]
+        self.starts = starts[:idx] if (starts is not None and pos != idx) else None
+
     def entries(self):
         if self.starts is None:
             return zip(self.ids, self.matrix)
@@ -123,10 +148,23 @@ class ExactIndex:
         self.rebuild((k, v) for k, v in self.entries() if k not in remove)
 
     def search(self, query, limit=50):
+        n = len(self.ids)
+        if not n or limit <= 0:
+            return []
         scores = self.matrix @ np.asarray(query, dtype=np.float32)
         if self.starts is not None:
             scores = np.maximum.reduceat(scores, self.starts)
-        order = np.argsort(-scores, kind="stable")[:limit]
+        k = min(limit, n)
+        if k >= n or n <= 512:
+            order = np.argsort(-scores, kind="stable")[:k]
+        else:
+            part = np.argpartition(-scores, k - 1)[:k]
+            cutoff = scores[part].min()
+            if int(np.count_nonzero(scores >= cutoff)) > k:
+                cand = np.flatnonzero(scores >= cutoff)
+                order = cand[np.lexsort((cand, -scores[cand]))][:k]
+            else:
+                order = part[np.lexsort((part, -scores[part]))]
         return [(int(self.ids[i]), float(scores[i])) for i in order]
 
 
@@ -168,58 +206,120 @@ class Retrieval:
         model, dim = self.encoder.key, self.encoder.dim
         db = self.lib.db
         count = 0
-        with db:
-            db.execute("BEGIN IMMEDIATE")
-            missing = db.execute("""
-                SELECT f.id,f.body FROM fragments f
-                LEFT JOIN embeddings e ON e.fragment_id=f.id AND e.model=?
-                WHERE e.fragment_id IS NULL ORDER BY f.id
-            """, (model,))
-            while batch := missing.fetchmany(8):
+        self.version = None
+        for attempt in range(4):
+            last_id = 0
+            while True:
+                batch = db.execute("""
+                    SELECT f.id,f.body FROM fragments f
+                    LEFT JOIN embeddings e ON e.fragment_id=f.id AND e.model=?
+                    WHERE e.fragment_id IS NULL AND f.id > ? ORDER BY f.id LIMIT 8
+                """, (model, last_id)).fetchall()
+                if not batch:
+                    break
+                last_id = batch[-1]["id"]
                 texts = [r["body"] for r in batch]
                 if self.window_search:
                     vectors, blobs = encode_for_index(self.encoder, texts)
                 else:
                     vectors = self.encoder.encode(texts)
-                db.executemany("INSERT INTO embeddings VALUES (?,?,?,?)", [
-                    (model, row["id"], dim, vec.tobytes()) for row, vec in zip(batch, vectors)
-                ])
-                if self.window_search:
-                    store_windows(db, model, ((r["id"], blob) for r, blob in zip(batch, blobs)))
-                count += len(batch)
+                    blobs = [None] * len(batch)
+                with db:
+                    db.execute("BEGIN IMMEDIATE")
+                    for row, vec, blob in zip(batch, vectors, blobs):
+                        if not db.execute("SELECT 1 FROM fragments WHERE id=?", (row["id"],)).fetchone():
+                            continue
+                        cur = db.execute(
+                            "INSERT OR IGNORE INTO embeddings VALUES (?,?,?,?)",
+                            (model, row["id"], dim, vec.tobytes()),
+                        )
+                        if cur.rowcount:
+                            count += 1
+                        if self.window_search:
+                            db.execute(
+                                "INSERT OR REPLACE INTO search_window_cache(model,fragment_id,revision,windows) "
+                                "SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM embeddings WHERE model=? AND fragment_id=?)",
+                                (model, row["id"], WINDOW_REVISION, blob, model, row["id"]),
+                            )
             if self.window_search:
-                self._load_windows(db, model, dim)
-            else:
-                rows = db.execute("""SELECT fragment_id,vector FROM embeddings e
-                              JOIN fragments f ON f.id=e.fragment_id
-                              JOIN available a ON a.id=f.material_id WHERE model=? AND dim=?""",
-                                  (model, dim))
-                self.index.rebuild((key, np.frombuffer(blob, "<f4")) for key, blob in rows)
-            stamp = self.stamp()
-        self.version = stamp
+                self._fill_windows(db, model)
+            db.execute("BEGIN")
+            try:
+                has_missing = db.execute("""
+                    SELECT 1 FROM fragments f
+                    LEFT JOIN embeddings e ON e.fragment_id=f.id AND e.model=?
+                    WHERE e.fragment_id IS NULL LIMIT 1
+                """, (model,)).fetchone() is not None
+                if has_missing and attempt < 3:
+                    continue
+                stamp = None if has_missing else self.stamp()
+                if self.window_search:
+                    n_ids, total_bytes = db.execute("""
+                        SELECT COUNT(*), COALESCE(SUM(length(coalesce(w.windows,e.vector))), 0)
+                        FROM available a
+                        JOIN fragments f ON f.material_id=a.id
+                        JOIN embeddings e ON e.fragment_id=f.id
+                        JOIN search_window_cache w ON w.model=e.model AND w.fragment_id=f.id AND w.revision=?
+                        WHERE e.model=? AND e.dim=?
+                    """, (WINDOW_REVISION, model, dim)).fetchone()
+                    rows = db.execute("""
+                        SELECT f.id,coalesce(w.windows,e.vector) FROM available a
+                        JOIN fragments f ON f.material_id=a.id
+                        JOIN embeddings e ON e.fragment_id=f.id
+                        JOIN search_window_cache w ON w.model=e.model AND w.fragment_id=f.id AND w.revision=?
+                        WHERE e.model=? AND e.dim=? ORDER BY f.id
+                    """, (WINDOW_REVISION, model, dim))
+                else:
+                    n_ids, total_bytes = db.execute("""
+                        SELECT COUNT(*), COALESCE(SUM(length(e.vector)), 0)
+                        FROM embeddings e
+                        JOIN fragments f ON f.id=e.fragment_id
+                        JOIN available a ON a.id=f.material_id
+                        WHERE e.model=? AND e.dim=?
+                    """, (model, dim)).fetchone()
+                    rows = db.execute("""
+                        SELECT f.id,e.vector FROM embeddings e
+                        JOIN fragments f ON f.id=e.fragment_id
+                        JOIN available a ON a.id=f.material_id
+                        WHERE e.model=? AND e.dim=? ORDER BY f.id
+                    """, (model, dim))
+                self.index.load_ordered(n_ids, total_bytes // (4 * dim), rows)
+                self.version = stamp
+                break
+            finally:
+                db.execute("COMMIT")
         return count
 
-    def _load_windows(self, db, model, dim):
+    def _fill_windows(self, db, model):
         # A NULL blob marks a checked single-window fragment. Older libraries
         # have no cache row; only their multi-window passages need inference.
-        old = db.execute("""SELECT f.id,f.body FROM available a JOIN fragments f ON f.material_id=a.id
-            JOIN embeddings e ON e.fragment_id=f.id AND e.model=?
-            LEFT JOIN search_window_cache w ON w.fragment_id=f.id AND w.model=e.model AND w.revision=?
-            WHERE w.fragment_id IS NULL ORDER BY f.id""", (model, WINDOW_REVISION))
-        while batch := old.fetchmany(8):
+        # Tokenization and ONNX inference run outside BEGIN IMMEDIATE so concurrent
+        # writers are never blocked for long periods.
+        last_id = 0
+        while True:
+            batch = db.execute("""
+                SELECT f.id,f.body FROM available a JOIN fragments f ON f.material_id=a.id
+                JOIN embeddings e ON e.fragment_id=f.id AND e.model=?
+                LEFT JOIN search_window_cache w ON w.fragment_id=f.id AND w.model=e.model AND w.revision=?
+                WHERE w.fragment_id IS NULL AND f.id > ? ORDER BY f.id LIMIT 32
+            """, (model, WINDOW_REVISION, last_id)).fetchall()
+            if not batch:
+                break
+            last_id = batch[-1]["id"]
             records = []
             for fid, body in batch:
                 blob = None
-                if isinstance(self.encoder, Encoder) and len(self.encoder.tokenizer.encode("passage: "+body).ids) > 512:
+                if isinstance(self.encoder, Encoder) and len(self.encoder.tokenizer.encode("passage: " + body).ids) > 512:
                     _, blobs = encode_for_index(self.encoder, [body])
                     blob = blobs[0]
                 records.append((fid, blob))
-            store_windows(db, model, records)
-        rows = db.execute("""SELECT f.id,coalesce(w.windows,e.vector) FROM available a
-            JOIN fragments f ON f.material_id=a.id JOIN embeddings e ON e.fragment_id=f.id
-            JOIN search_window_cache w ON w.model=e.model AND w.fragment_id=f.id AND w.revision=?
-            WHERE e.model=? AND e.dim=? ORDER BY f.id""", (WINDOW_REVISION, model, dim))
-        self.index.rebuild((fid, np.frombuffer(blob, "<f4")) for fid, blob in rows)
+            with db:
+                db.execute("BEGIN IMMEDIATE")
+                db.executemany(
+                    "INSERT OR REPLACE INTO search_window_cache(model,fragment_id,revision,windows) "
+                    "SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM embeddings WHERE model=? AND fragment_id=?)",
+                    ((model, fid, WINDOW_REVISION, blob, model, fid) for fid, blob in records),
+                )
 
     def search(self, query, mode="semantic", limit=5):
         if not 1 <= limit <= 100:
@@ -235,15 +335,27 @@ class Retrieval:
         if not len(self.index.ids):
             return []
         vector = self.encoder.encode([query], query=True)[0]
-        ranked = self.index.search(vector, max(50, limit))
-        if mode == "hybrid":
-            ranked = fuse([fid for fid, _ in ranked],
-                          [r["fragment_id"] for r in self.lib.candidates(query, max(50, limit))])
-        keys = [fid for fid, _ in ranked]
-        rows = self.lib.db.execute(f"""
-            SELECT m.id,m.title,m.kind,m.status,f.id AS fragment_id,f.page,f.body AS excerpt
-            FROM fragments f JOIN available m ON m.id=f.material_id
-            WHERE f.id IN ({','.join('?' for _ in keys)})
-        """, keys)
-        by_id = {r["fragment_id"]: dict(r) for r in rows}
-        return self.lib.group((dict(by_id[k], score=s) for k, s in ranked if k in by_id), limit)
+        total = len(self.index.ids)
+        cand_limit = min(total, max(50, limit))
+        while True:
+            ranked = self.index.search(vector, cand_limit)
+            if mode == "hybrid":
+                ranked = fuse([fid for fid, _ in ranked],
+                              [r["fragment_id"] for r in self.lib.candidates(query, cand_limit)])
+            keys = [fid for fid, _ in ranked]
+            if not keys:
+                return []
+            by_id = {}
+            for start in range(0, len(keys), 900):
+                chunk = keys[start:start + 900]
+                rows = self.lib.db.execute(f"""
+                    SELECT m.id,m.title,m.kind,m.status,f.id AS fragment_id,f.page,f.body AS excerpt
+                    FROM fragments f JOIN available m ON m.id=f.material_id
+                    WHERE f.id IN ({','.join('?' for _ in chunk)})
+                """, chunk)
+                for r in rows:
+                    by_id[r["fragment_id"]] = dict(r)
+            hits = self.lib.group((dict(by_id[k], score=s) for k, s in ranked if k in by_id), limit)
+            if len(hits) >= limit or cand_limit >= total:
+                return hits
+            cand_limit = min(total, cand_limit * 4)

@@ -1,0 +1,706 @@
+{
+  "environment": {
+    "python": "3.12.15",
+    "cpu": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+    "cores_physical": 12,
+    "cores_logical": 16,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "ram_total_gib": 15.73,
+    "ram_avail_at_start_gib": 8.94,
+    "window_revision": "passage-512-overlap40-max-v1",
+    "model": "small-int8"
+  },
+  "scale": {
+    "1000": {
+      "fragments": 1000,
+      "window_vectors": 1050,
+      "db_bytes": 7622656,
+      "index_bytes": {
+        "ids": 8000,
+        "matrix": 1612800,
+        "starts": 8000,
+        "total": 1628800,
+        "total_mib": 1.55
+      },
+      "model_load_s": 0.812,
+      "load_matrix_ms": 12.534,
+      "stages": {
+        "encode": {
+          "count": 50,
+          "median_ms": 4.193,
+          "p95_ms": 5.198,
+          "max_ms": 5.309
+        },
+        "matmul": {
+          "count": 50,
+          "median_ms": 0.069,
+          "p95_ms": 0.106,
+          "max_ms": 0.209
+        },
+        "reduceat": {
+          "count": 50,
+          "median_ms": 0.009,
+          "p95_ms": 0.012,
+          "max_ms": 0.015
+        },
+        "argsort_50": {
+          "count": 50,
+          "median_ms": 0.058,
+          "p95_ms": 0.069,
+          "max_ms": 0.07
+        },
+        "argpartition_50_diag": {
+          "count": 20,
+          "median_ms": 0.009,
+          "p95_ms": 0.121,
+          "max_ms": 1.999
+        },
+        "index_search": {
+          "count": 50,
+          "median_ms": 0.132,
+          "p95_ms": 0.218,
+          "max_ms": 0.255
+        },
+        "sqlite_fetch_and_group": {
+          "count": 50,
+          "median_ms": 0.45,
+          "p95_ms": 0.54,
+          "max_ms": 0.687
+        }
+      },
+      "full_search": {
+        "semantic": {
+          "count": 50,
+          "median_ms": 4.957,
+          "p95_ms": 5.574,
+          "max_ms": 5.9
+        },
+        "hybrid": {
+          "count": 50,
+          "median_ms": 7.049,
+          "p95_ms": 8.454,
+          "max_ms": 9.275
+        },
+        "fts5": {
+          "count": 50,
+          "median_ms": 7.413,
+          "p95_ms": 13.584,
+          "max_ms": 15.55
+        }
+      },
+      "memory_mib": {
+        "rss_start": 63.8,
+        "rss_after_model": 447.5,
+        "rss_after_load": 449.9,
+        "rss_end": 452.8,
+        "peak_wset": 531.2
+      },
+      "synthetic_build_s": 0.29,
+      "documents": 200,
+      "long_fragments": 50
+    },
+    "10000": {
+      "fragments": 10000,
+      "window_vectors": 10500,
+      "db_bytes": 75501568,
+      "index_bytes": {
+        "ids": 80000,
+        "matrix": 16128000,
+        "starts": 80000,
+        "total": 16288000,
+        "total_mib": 15.53
+      },
+      "model_load_s": 0.76,
+      "load_matrix_ms": 185.458,
+      "stages": {
+        "encode": {
+          "count": 50,
+          "median_ms": 4.092,
+          "p95_ms": 4.883,
+          "max_ms": 6.038
+        },
+        "matmul": {
+          "count": 50,
+          "median_ms": 0.389,
+          "p95_ms": 0.563,
+          "max_ms": 0.605
+        },
+        "reduceat": {
+          "count": 50,
+          "median_ms": 0.048,
+          "p95_ms": 0.053,
+          "max_ms": 0.064
+        },
+        "argsort_50": {
+          "count": 50,
+          "median_ms": 0.585,
+          "p95_ms": 0.671,
+          "max_ms": 1.007
+        },
+        "argpartition_50_diag": {
+          "count": 20,
+          "median_ms": 0.024,
+          "p95_ms": 0.168,
+          "max_ms": 2.563
+        },
+        "index_search": {
+          "count": 50,
+          "median_ms": 1.037,
+          "p95_ms": 1.362,
+          "max_ms": 1.661
+        },
+        "sqlite_fetch_and_group": {
+          "count": 50,
+          "median_ms": 0.529,
+          "p95_ms": 0.667,
+          "max_ms": 1.117
+        }
+      },
+      "full_search": {
+        "semantic": {
+          "count": 50,
+          "median_ms": 5.33,
+          "p95_ms": 5.956,
+          "max_ms": 6.251
+        },
+        "hybrid": {
+          "count": 50,
+          "median_ms": 24.682,
+          "p95_ms": 30.235,
+          "max_ms": 31.27
+        },
+        "fts5": {
+          "count": 50,
+          "median_ms": 110.275,
+          "p95_ms": 179.208,
+          "max_ms": 187.22
+        }
+      },
+      "memory_mib": {
+        "rss_start": 63.7,
+        "rss_after_model": 447.0,
+        "rss_after_load": 480.2,
+        "rss_end": 482.3,
+        "peak_wset": 531.0
+      },
+      "synthetic_build_s": 1.03,
+      "documents": 2000,
+      "long_fragments": 500
+    },
+    "100000": {
+      "fragments": 100000,
+      "window_vectors": 105000,
+      "db_bytes": 751230976,
+      "index_bytes": {
+        "ids": 800000,
+        "matrix": 161280000,
+        "starts": 800000,
+        "total": 162880000,
+        "total_mib": 155.33
+      },
+      "model_load_s": 0.782,
+      "load_matrix_ms": 2844.215,
+      "stages": {
+        "encode": {
+          "count": 50,
+          "median_ms": 4.832,
+          "p95_ms": 5.544,
+          "max_ms": 5.673
+        },
+        "matmul": {
+          "count": 50,
+          "median_ms": 3.62,
+          "p95_ms": 4.006,
+          "max_ms": 4.325
+        },
+        "reduceat": {
+          "count": 50,
+          "median_ms": 0.39,
+          "p95_ms": 0.543,
+          "max_ms": 0.968
+        },
+        "argsort_50": {
+          "count": 50,
+          "median_ms": 7.476,
+          "p95_ms": 8.84,
+          "max_ms": 8.978
+        },
+        "argpartition_50_diag": {
+          "count": 20,
+          "median_ms": 0.163,
+          "p95_ms": 0.293,
+          "max_ms": 1.628
+        },
+        "index_search": {
+          "count": 50,
+          "median_ms": 11.632,
+          "p95_ms": 13.707,
+          "max_ms": 14.307
+        },
+        "sqlite_fetch_and_group": {
+          "count": 50,
+          "median_ms": 0.853,
+          "p95_ms": 1.357,
+          "max_ms": 1.643
+        }
+      },
+      "full_search": {
+        "semantic": {
+          "count": 50,
+          "median_ms": 17.403,
+          "p95_ms": 19.414,
+          "max_ms": 20.089
+        },
+        "hybrid": {
+          "count": 50,
+          "median_ms": 188.401,
+          "p95_ms": 246.189,
+          "max_ms": 250.962
+        },
+        "fts5": {
+          "count": 50,
+          "median_ms": 1534.138,
+          "p95_ms": 7100.232,
+          "max_ms": 10994.053
+        }
+      },
+      "memory_mib": {
+        "rss_start": 63.6,
+        "rss_after_model": 446.3,
+        "rss_after_load": 610.9,
+        "rss_end": 615.1,
+        "peak_wset": 800.5
+      },
+      "synthetic_build_s": 10.62,
+      "documents": 20000,
+      "long_fragments": 5000
+    },
+    "500000": {
+      "fragments": 500000,
+      "window_vectors": 525000,
+      "db_bytes": 3758403584,
+      "index_bytes": {
+        "ids": 4000000,
+        "matrix": 806400000,
+        "starts": 4000000,
+        "total": 814400000,
+        "total_mib": 776.67
+      },
+      "model_load_s": 0.734,
+      "load_matrix_ms": 16867.378,
+      "stages": {
+        "encode": {
+          "count": 50,
+          "median_ms": 4.3,
+          "p95_ms": 5.025,
+          "max_ms": 5.413
+        },
+        "matmul": {
+          "count": 50,
+          "median_ms": 18.308,
+          "p95_ms": 19.928,
+          "max_ms": 21.961
+        },
+        "reduceat": {
+          "count": 50,
+          "median_ms": 2.27,
+          "p95_ms": 2.513,
+          "max_ms": 2.61
+        },
+        "argsort_50": {
+          "count": 50,
+          "median_ms": 48.333,
+          "p95_ms": 50.294,
+          "max_ms": 51.667
+        },
+        "argpartition_50_diag": {
+          "count": 20,
+          "median_ms": 2.198,
+          "p95_ms": 2.412,
+          "max_ms": 2.796
+        },
+        "index_search": {
+          "count": 50,
+          "median_ms": 69.119,
+          "p95_ms": 71.457,
+          "max_ms": 71.908
+        },
+        "sqlite_fetch_and_group": {
+          "count": 50,
+          "median_ms": 1.103,
+          "p95_ms": 1.422,
+          "max_ms": 1.886
+        }
+      },
+      "full_search": {
+        "semantic": {
+          "count": 50,
+          "median_ms": 74.469,
+          "p95_ms": 77.576,
+          "max_ms": 77.979
+        },
+        "hybrid": {
+          "count": 0,
+          "median_ms": null,
+          "p95_ms": null,
+          "max_ms": null
+        },
+        "fts5": {
+          "count": 0,
+          "median_ms": null,
+          "p95_ms": null,
+          "max_ms": null
+        }
+      },
+      "memory_mib": {
+        "rss_start": 63.8,
+        "rss_after_model": 446.0,
+        "rss_after_load": 1229.4,
+        "rss_end": 1239.0,
+        "peak_wset": 2214.0
+      },
+      "synthetic_build_s": 52.5,
+      "documents": 100000,
+      "long_fragments": 25000
+    },
+    "1000000": {
+      "fragments": 1000000,
+      "window_vectors": 1050000,
+      "db_bytes": 7515803648,
+      "index_bytes": {
+        "ids": 8000000,
+        "matrix": 1612800000,
+        "starts": 8000000,
+        "total": 1628800000,
+        "total_mib": 1553.34
+      },
+      "model_load_s": 0.915,
+      "load_matrix_ms": 35387.792,
+      "stages": {
+        "encode": {
+          "count": 50,
+          "median_ms": 4.33,
+          "p95_ms": 5.001,
+          "max_ms": 5.821
+        },
+        "matmul": {
+          "count": 50,
+          "median_ms": 36.695,
+          "p95_ms": 38.646,
+          "max_ms": 41.331
+        },
+        "reduceat": {
+          "count": 50,
+          "median_ms": 4.523,
+          "p95_ms": 5.36,
+          "max_ms": 9.225
+        },
+        "argsort_50": {
+          "count": 50,
+          "median_ms": 106.273,
+          "p95_ms": 110.693,
+          "max_ms": 112.209
+        },
+        "argpartition_50_diag": {
+          "count": 20,
+          "median_ms": 5.386,
+          "p95_ms": 6.772,
+          "max_ms": 10.573
+        },
+        "index_search": {
+          "count": 50,
+          "median_ms": 147.982,
+          "p95_ms": 151.714,
+          "max_ms": 154.88
+        },
+        "sqlite_fetch_and_group": {
+          "count": 50,
+          "median_ms": 1.261,
+          "p95_ms": 8.278,
+          "max_ms": 9.795
+        }
+      },
+      "full_search": {
+        "semantic": {
+          "count": 50,
+          "median_ms": 153.599,
+          "p95_ms": 158.583,
+          "max_ms": 162.128
+        },
+        "hybrid": {
+          "count": 0,
+          "median_ms": null,
+          "p95_ms": null,
+          "max_ms": null
+        },
+        "fts5": {
+          "count": 0,
+          "median_ms": null,
+          "p95_ms": null,
+          "max_ms": null
+        }
+      },
+      "memory_mib": {
+        "rss_start": 63.8,
+        "rss_after_model": 447.4,
+        "rss_after_load": 2010.6,
+        "rss_end": 2025.9,
+        "peak_wset": 3981.4
+      },
+      "synthetic_build_s": 108.81,
+      "documents": 200000,
+      "long_fragments": 50000
+    }
+  },
+  "background_load": {
+    "10000": {
+      "fragments_initial": 10000,
+      "first_search_ms": 197.569,
+      "jobs_enqueued": 12,
+      "active_during_samples": 50,
+      "queue_total_s": 12.984,
+      "bg_errors": [],
+      "idle": {
+        "count": 50,
+        "median_ms": 5.721,
+        "p95_ms": 6.497,
+        "max_ms": 7.456
+      },
+      "during_import_all": {
+        "count": 50,
+        "median_ms": 10.046,
+        "p95_ms": 12.54,
+        "max_ms": 410.231
+      },
+      "during_import_no_rebuild": {
+        "count": 49,
+        "median_ms": 9.916,
+        "p95_ms": 12.257,
+        "max_ms": 13.152
+      },
+      "during_import_with_rebuild": {
+        "count": 1,
+        "median_ms": 410.231,
+        "p95_ms": 410.231,
+        "max_ms": 410.231
+      },
+      "peak_wset_mib": 920.3
+    }
+  },
+  "migration": {
+    "1000_long0pct": {
+      "fragments": 1000,
+      "long_ratio": 0.0,
+      "cached_rows": 1000,
+      "multi_window_rows": 0,
+      "first_search_s": 0.275,
+      "second_open_search_ms": 32.888,
+      "writer_default_5s": {
+        "ok": true,
+        "wait_ms": 213.1,
+        "error": null
+      },
+      "write_lock_probe": {
+        "ok": true,
+        "wait_ms": 222.6,
+        "error": null
+      },
+      "db_bytes_before": 6828032,
+      "db_bytes_after": 6955008,
+      "db_growth_bytes": 126976,
+      "db_growth_kib": 124.0,
+      "peak_wset_mib": 531.2
+    },
+    "1000_long5pct": {
+      "fragments": 1000,
+      "long_ratio": 0.05,
+      "cached_rows": 1000,
+      "multi_window_rows": 50,
+      "first_search_s": 5.933,
+      "second_open_search_ms": 28.989,
+      "writer_default_5s": {
+        "ok": false,
+        "wait_ms": 5536.0,
+        "error": "OperationalError: database is locked"
+      },
+      "write_lock_probe": {
+        "ok": true,
+        "wait_ms": 5923.1,
+        "error": null
+      },
+      "db_bytes_before": 7266304,
+      "db_bytes_after": 7622656,
+      "db_growth_bytes": 356352,
+      "db_growth_kib": 348.0,
+      "peak_wset_mib": 530.9
+    },
+    "10000_long0pct": {
+      "fragments": 10000,
+      "long_ratio": 0.0,
+      "cached_rows": 10000,
+      "multi_window_rows": 0,
+      "first_search_s": 2.731,
+      "second_open_search_ms": 178.794,
+      "writer_default_5s": {
+        "ok": true,
+        "wait_ms": 2747.1,
+        "error": null
+      },
+      "write_lock_probe": {
+        "ok": true,
+        "wait_ms": 2758.5,
+        "error": null
+      },
+      "db_bytes_before": 67350528,
+      "db_bytes_after": 68538368,
+      "db_growth_bytes": 1187840,
+      "db_growth_kib": 1160.0,
+      "peak_wset_mib": 531.1
+    },
+    "10000_long1pct": {
+      "fragments": 10000,
+      "long_ratio": 0.01,
+      "cached_rows": 10000,
+      "multi_window_rows": 100,
+      "first_search_s": 14.075,
+      "second_open_search_ms": 230.378,
+      "writer_default_5s": {
+        "ok": false,
+        "wait_ms": 5531.3,
+        "error": "OperationalError: database is locked"
+      },
+      "write_lock_probe": {
+        "ok": true,
+        "wait_ms": 14068.7,
+        "error": null
+      },
+      "db_bytes_before": 68218880,
+      "db_bytes_after": 69828608,
+      "db_growth_bytes": 1609728,
+      "db_growth_kib": 1572.0,
+      "peak_wset_mib": 563.4
+    },
+    "10000_long5pct": {
+      "fragments": 10000,
+      "long_ratio": 0.05,
+      "cached_rows": 10000,
+      "multi_window_rows": 500,
+      "first_search_s": 60.539,
+      "second_open_search_ms": 292.563,
+      "writer_default_5s": {
+        "ok": false,
+        "wait_ms": 5534.7,
+        "error": "OperationalError: database is locked"
+      },
+      "write_lock_probe": {
+        "ok": true,
+        "wait_ms": 60556.2,
+        "error": null
+      },
+      "db_bytes_before": 72060928,
+      "db_bytes_after": 75165696,
+      "db_growth_bytes": 3104768,
+      "db_growth_kib": 3032.0,
+      "peak_wset_mib": 564.5
+    }
+  },
+  "candidates_limit": {
+    "query": "В каком месте измеряли осадку судна?",
+    "scenarios": [
+      {
+        "pdf_pages": 60,
+        "target_page": 30,
+        "total_fragments": 204,
+        "top50_candidates_from_pdf": 49,
+        "semantic_returned_docs": 2,
+        "semantic_first_page": 30,
+        "hybrid_returned_docs": 4,
+        "fts5_returned_docs": 4,
+        "depth_for_unique_docs": {
+          "1": {
+            "rank": 1,
+            "material_id": "f320f98ec31a4b6a8989dc00f79449db",
+            "is_pdf": true,
+            "is_related_note": false,
+            "score": 0.8723
+          },
+          "2": {
+            "rank": 36,
+            "material_id": "7be43d3e7a3749afbccd71a24434ba6a",
+            "is_pdf": false,
+            "is_related_note": true,
+            "score": 0.8623
+          },
+          "3": {
+            "rank": 60,
+            "material_id": "5f62f8419b404a2c81ea51073a67e877",
+            "is_pdf": false,
+            "is_related_note": true,
+            "score": 0.8565
+          },
+          "4": {
+            "rank": 63,
+            "material_id": "f5539b1e69c44b7a8dfd5c7a3f7b398e",
+            "is_pdf": false,
+            "is_related_note": true,
+            "score": 0.8269
+          },
+          "5": {
+            "rank": 64,
+            "material_id": "71bd3d0ecd304084ae6072f65ec38c6c",
+            "is_pdf": false,
+            "is_related_note": true,
+            "score": 0.8089
+          }
+        }
+      },
+      {
+        "pdf_pages": 100,
+        "target_page": 50,
+        "total_fragments": 244,
+        "top50_candidates_from_pdf": 50,
+        "semantic_returned_docs": 1,
+        "semantic_first_page": 50,
+        "hybrid_returned_docs": 4,
+        "fts5_returned_docs": 4,
+        "depth_for_unique_docs": {
+          "1": {
+            "rank": 1,
+            "material_id": "5264ad7b680544138b1a3cb0f6ee2cc8",
+            "is_pdf": true,
+            "is_related_note": false,
+            "score": 0.8767
+          },
+          "2": {
+            "rank": 72,
+            "material_id": "f4e7b7560a9d4cd385d23b551244fd73",
+            "is_pdf": false,
+            "is_related_note": true,
+            "score": 0.8623
+          },
+          "3": {
+            "rank": 101,
+            "material_id": "3bad163600d8408197b2b93bd083eec5",
+            "is_pdf": false,
+            "is_related_note": true,
+            "score": 0.8565
+          },
+          "4": {
+            "rank": 103,
+            "material_id": "95026a7cb5ba45dbadffc38ff704033a",
+            "is_pdf": false,
+            "is_related_note": true,
+            "score": 0.8269
+          },
+          "5": {
+            "rank": 104,
+            "material_id": "fb87e60a69c9443d80c006dbf4af2fd1",
+            "is_pdf": false,
+            "is_related_note": true,
+            "score": 0.8089
+          }
+        }
+      }
+    ]
+  }
+}
