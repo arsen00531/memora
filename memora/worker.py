@@ -17,21 +17,67 @@ class Worker:
         initialize(library.db)
         self.retrieval = None
         self.encoder = None
+        self._model_state = "idle"
         self.lock = threading.Lock()
+        self._warmup_lock = threading.Lock()
+        self._warmup_thread = None
         self.background = Background(library, self.get_encoder)
 
+    @property
+    def model_state(self):
+        if self.encoder is not None:
+            return "ready"
+        return self._model_state
+
     def get_encoder(self):
+        if self.encoder is not None:
+            return self.encoder
         with self.lock:
             if self.encoder is None:
+                self._model_state = "loading"
                 try:
                     from .semantic import Encoder
                     self.encoder = Encoder("small-int8")
+                    self._model_state = "ready"
                 except (ImportError, OSError):
+                    self._model_state = "unavailable"
                     return None
+                except Exception:
+                    self._model_state = "unavailable"
+                    raise
+            else:
+                self._model_state = "ready"
             return self.encoder
 
+    def _warmup_task(self):
+        try:
+            self.get_encoder()
+        except Exception:
+            if self.encoder is None:
+                self._model_state = "unavailable"
+
+    def warmup(self):
+        if self.encoder is not None:
+            self._model_state = "ready"
+            return None
+        with self._warmup_lock:
+            if self._warmup_thread is not None and self._warmup_thread.is_alive():
+                return self._warmup_thread
+            if self.encoder is not None:
+                self._model_state = "ready"
+                return None
+            self._model_state = "loading"
+            thread = threading.Thread(target=self._warmup_task, daemon=True)
+            self._warmup_thread = thread
+            thread.start()
+            return thread
+
     def dispatch(self, op, args):
-        if op in ("status", "connect", "disconnect", "rescan", "enqueue", "cancel", "dismiss"):
+        if op == "status":
+            result = self.background.command(op, args)
+            result["model"] = self.model_state
+            return result
+        if op in ("connect", "disconnect", "rescan", "enqueue", "cancel", "dismiss"):
             return self.background.command(op, args)
         if op == "rename_category":
             return rename(self.lib.db, args["id"], args["name"])
@@ -83,6 +129,8 @@ class Worker:
         if op == "search":
             query = args["query"]
             mode = args.get("mode", "semantic")
+            if mode not in ("semantic", "hybrid", "fts5"):
+                raise InputError("invalid_mode")
             if mode != "fts5":
                 if self.retrieval is None:
                     encoder = self.get_encoder()
@@ -120,6 +168,7 @@ def main():
     with Library(options.db) as library:
         worker = Worker(library)
         worker.background.start()
+        worker.warmup()
         try:
             for line in sys.stdin:
                 print(worker.reply(line), flush=True)

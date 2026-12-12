@@ -1,4 +1,4 @@
-"""Acceptance QA test suite for Memora v0.5.2.
+"""Acceptance QA test suite for Memora v0.5.2 / v0.5.3.
 
 Uses exclusively temporary directories/databases and synthetic files.
 Never touches %LOCALAPPDATA%/Memora/library.sqlite3 or benchmark/test.jsonl.
@@ -330,7 +330,6 @@ class FormatAndPathQATest(unittest.TestCase):
             self.assertEqual(len(lib.search("ежик")), 1)
             self.assertEqual(len(lib.search("порядка")), 2)
 
-    @unittest.expectedFailure  # BUG-02: UTF-16 Cyrillic without ASCII/NUL bytes decoded as cp1251
     def test_utf16_cyrillic_without_null_bytes_bug02(self):
         p = self.root / "utf16_cyr_only.txt"
         p.write_bytes("Привет".encode("utf-16"))
@@ -791,7 +790,6 @@ class ProtocolAndFallbackQATest(unittest.TestCase):
             self.assertEqual(after["result"]["hits"][0]["id"], nid)
         self.assertEqual(eng.stderr_text, "")
 
-    @unittest.expectedFailure  # BUG-01: Worker.dispatch('search') does not validate mode when model is unavailable
     def test_invalid_mode_with_missing_model_bug01(self):
         with Library(self.db) as lib:
             worker = Worker(lib)
@@ -804,12 +802,43 @@ class ProtocolAndFallbackQATest(unittest.TestCase):
                 )
             self.assertEqual(resp.get("error"), "invalid_mode")
 
-    @unittest.expectedFailure  # BUG-03: ui/api.ts hardcodes "до 4096 символов" for query_too_long despite 512-token / 128-word limits
     def test_ui_error_message_for_query_too_long_bug03(self):
         api_ts = (PROJECT_ROOT / "ui" / "api.ts").read_text(encoding="utf-8")
         match = re.search(r'query_too_long:\s*"([^"]+)"', api_ts)
         self.assertIsNotNone(match)
         self.assertNotIn("4096 символов", match.group(1))
+
+    @unittest.skipUnless(HAS_REAL_MODEL and ENGINE_EXE is not None, "Real model and engine.exe required")
+    def test_packaged_engine_nonblocking_warmup_v053(self):
+        db = self.root / "warmup_v053.sqlite3"
+        with EngineClient(ENGINE_EXE, db) as eng:
+            # Non-semantic commands must respond immediately without waiting for model warmup
+            t0 = time.monotonic()
+            st0 = eng.call("status")["result"]
+            self.assertIn(st0.get("model"), ("loading", "ready"))
+            note = eng.call("note", text="Синтетическая заметка про графы NetworkX и быстрый прогрев")["result"]
+            nid = note["id"]
+            fts = eng.call("search", query="NetworkX", mode="fts5")["result"]
+            immediate_elapsed = time.monotonic() - t0
+            self.assertEqual(fts["mode"], "fts5")
+            self.assertEqual(fts["hits"][0]["id"], nid)
+            # Immediate operations must stay fast even if warmup is running in background
+            self.assertLess(immediate_elapsed, 5.0)
+
+            # Wait for background warmup to reach "ready"
+            deadline = time.monotonic() + 45.0
+            model_state = st0.get("model")
+            while model_state != "ready" and time.monotonic() < deadline:
+                time.sleep(0.1)
+                model_state = eng.call("status")["result"].get("model")
+            self.assertEqual(model_state, "ready")
+
+            # Semantic search works cleanly once warmed up
+            sem = eng.call("search", query="библиотека для графов", mode="semantic")["result"]
+            self.assertEqual(sem["mode"], "semantic")
+            self.assertNotIn("warning", sem)
+            self.assertEqual(sem["hits"][0]["id"], nid)
+        self.assertEqual(eng.stderr_text, "")
 
     @unittest.skipUnless(ENGINE_EXE is not None, "Packaged engine.exe not found")
     def test_packaged_engine_missing_and_corrupted_model_fallback(self):
@@ -820,13 +849,30 @@ class ProtocolAndFallbackQATest(unittest.TestCase):
                 db = self.root / f"fallback_{model_mode}.sqlite3"
                 with EngineClient(exe, db) as eng:
                     nid = eng.call("note", text="Редкий термин квазикристалл для отката")["result"]["id"]
+
+                    # Wait for background warmup attempt to settle into "unavailable"
+                    deadline = time.monotonic() + 15.0
+                    st = eng.call("status")["result"]
+                    while st.get("model") == "loading" and time.monotonic() < deadline:
+                        time.sleep(0.05)
+                        st = eng.call("status")["result"]
+                    self.assertEqual(st.get("model"), "unavailable")
+
+                    # End-to-end BUG-01 verification on packaged engine.exe: invalid mode must fail
+                    for bad_mode in ("bogus", None):
+                        bad_resp = eng.call("search", query="квазикристалл", mode=bad_mode)
+                        self.assertEqual(bad_resp.get("error"), "invalid_mode")
+
+                    # Valid semantic/hybrid modes fall back cleanly to FTS5 with warning
                     for mode in ("semantic", "hybrid"):
                         r = eng.call("search", query="квазикристалл", mode=mode)["result"]
                         self.assertEqual(r["mode"], "fts5")
                         self.assertEqual(r["warning"], "model_unavailable")
                         self.assertEqual(r["hits"][0]["id"], nid)
+
                     rel = eng.call("related", id=nid)["result"]
                     self.assertEqual(rel, {"hits": [], "warning": "model_unavailable"})
+                    self.assertEqual(eng.call("status")["result"].get("model"), "unavailable")
                 self.assertEqual(eng.stderr_text, "")
 
 

@@ -362,9 +362,21 @@ function App() {
             <SlidersHorizontal />
             Настройки
           </button>
-          <span>
+          <span
+            className={
+              status?.model === "loading"
+                ? "modelLoading"
+                : status?.model === "unavailable"
+                  ? "modelUnavailable"
+                  : undefined
+            }
+          >
             <HardDrive />
-            Локально
+            {status?.model === "loading"
+              ? "Локально · подготовка модели…"
+              : status?.model === "unavailable"
+                ? "Локально · только по словам"
+                : "Локально"}
           </span>
         </div>
       </aside>

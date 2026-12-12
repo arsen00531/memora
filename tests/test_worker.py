@@ -1,5 +1,8 @@
+import contextlib
+import io
 import json
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -82,3 +85,73 @@ class WorkerTests(unittest.TestCase):
             self.assertEqual(self.send("edit", id=invalid, text="Правка")["error"], "note_missing")
         self.assertEqual(self.lib.search("Исходник")[0]["id"], file_id)
         self.assertEqual(len(self.send("list")["result"]), 2)
+
+    def test_invalid_mode_with_missing_model(self):
+        self.send("note", text="Тестовая заметка")
+        with patch("memora.semantic.Encoder", side_effect=FileNotFoundError):
+            for bad_mode in ("bogus", None, ""):
+                resp = self.send("search", query="тест", mode=bad_mode)
+                self.assertEqual(resp.get("error"), "invalid_mode")
+                self.assertNotIn("result", resp)
+
+    def test_status_model_states_and_nonblocking_warmup(self):
+        initial = self.send("status")["result"]
+        self.assertEqual(initial["model"], "idle")
+        for key in ("folders", "pending", "total", "current", "errors", "revision", "scanning"):
+            self.assertIn(key, initial)
+
+        started = threading.Event()
+        release = threading.Event()
+        calls = []
+
+        class FakeEncoder:
+            dim = 2
+            key = "fake"
+
+        def slow_encoder(name):
+            calls.append(name)
+            started.set()
+            release.wait(5)
+            return FakeEncoder()
+
+        with patch("memora.semantic.Encoder", side_effect=slow_encoder):
+            thread = self.worker.warmup()
+            self.assertIsNotNone(thread)
+            self.assertTrue(started.wait(5))
+            # While the model is loading, status and non-semantic operations must not block.
+            self.assertEqual(self.send("status")["result"]["model"], "loading")
+            note = self.send("note", text="Неблокирующая заметка")["result"]
+            self.assertEqual(len(self.send("list")["result"]), 1)
+            self.assertEqual(len(self.send("recent")["result"]), 1)
+            hits = self.send("search", query="Неблокирующая", mode="fts5")["result"]["hits"]
+            self.assertEqual(hits[0]["id"], note["id"])
+            # Second warmup call while loading reuses the running thread.
+            self.assertIs(self.worker.warmup(), thread)
+            release.set()
+            thread.join(timeout=5)
+
+        self.assertEqual(self.send("status")["result"]["model"], "ready")
+        self.assertEqual(calls, ["small-int8"])
+        self.assertIsNone(self.worker.warmup())
+
+    def test_warmup_unavailable_model_is_silent_and_recoverable(self):
+        buf = io.StringIO()
+        with contextlib.redirect_stderr(buf):
+            with patch("memora.semantic.Encoder", side_effect=FileNotFoundError("missing")):
+                t1 = self.worker.warmup()
+                t1.join(timeout=5)
+                self.assertEqual(self.send("status")["result"]["model"], "unavailable")
+            with patch("memora.semantic.Encoder", side_effect=RuntimeError("corrupt")):
+                t2 = self.worker.warmup()
+                t2.join(timeout=5)
+                self.assertEqual(self.send("status")["result"]["model"], "unavailable")
+        self.assertEqual(buf.getvalue(), "")
+
+        class FakeEncoder:
+            dim = 2
+            key = "fake"
+
+        with patch("memora.semantic.Encoder", return_value=FakeEncoder()):
+            t3 = self.worker.warmup()
+            t3.join(timeout=5)
+        self.assertEqual(self.send("status")["result"]["model"], "ready")

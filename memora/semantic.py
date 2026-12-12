@@ -41,6 +41,8 @@ class Encoder:
         opts.add_session_config_entry("session.intra_op.allow_spinning", "0")
         self.session = ort.InferenceSession(str(folder / "model.onnx"), opts,
                                             providers=["CPUExecutionProvider"])
+        self._shrink_options = ort.RunOptions()
+        self._shrink_options.add_run_config_entry("memory.enable_memory_arena_shrinkage", "cpu:0")
         self.max_tokens = 0
 
     def encode(self, texts, query=False):
@@ -85,7 +87,8 @@ class Encoder:
             mask[i, :len(row)] = 1
         data = dict(input_ids=tokens, attention_mask=mask, token_type_ids=np.zeros_like(tokens))
         inputs = {x.name: data[x.name] for x in self.session.get_inputs()}
-        hidden = self.session.run(["last_hidden_state"], inputs)[0]
+        run_opts = self._shrink_options if (len(ids) > 1 or width > 64) else None
+        hidden = self.session.run(["last_hidden_state"], inputs, run_opts)[0]
         hidden[mask == 0] = 0
         pooled = hidden.sum(axis=1) / mask.sum(axis=1, keepdims=True, dtype=np.float32)
         norms = np.linalg.norm(pooled, axis=1, keepdims=True)

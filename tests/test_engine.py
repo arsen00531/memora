@@ -130,6 +130,25 @@ class EngineTest(unittest.TestCase):
             with self.assertRaisesRegex(InputError, "query_too_long"):
                 lib.search("а" * 4097)
 
+    def test_utf16_and_utf32_bom_rejected(self):
+        with Library(self.db) as lib:
+            cases = [
+                ("utf16_le_cyr.txt", "Привет".encode("utf-16")),
+                ("utf16_be_cyr.txt", b"\xfe\xff" + "Привет".encode("utf-16-be")),
+                ("utf32_le_cyr.txt", "Привет".encode("utf-32")),
+                ("utf32_be_cyr.txt", b"\x00\x00\xfe\xff" + "Привет".encode("utf-32-be")),
+            ]
+            for name, payload in cases:
+                path = self.root / name
+                path.write_bytes(payload)
+                with self.subTest(name=name):
+                    with self.assertRaisesRegex(InputError, "invalid_encoding"):
+                        lib.add_file(path)
+            # Valid cp1251 still succeeds.
+            ok = self.root / "valid_cp1251.txt"
+            ok.write_bytes("Привет".encode("cp1251"))
+            self.assertEqual(lib.add_file(ok)["encoding"], "cp1251")
+
     def test_query_syntax_and_normalization(self):
         with Library(self.db) as lib:
             lib.add_note("Ёлка графы XR-470", "Отчёт")

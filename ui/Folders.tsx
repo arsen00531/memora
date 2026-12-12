@@ -8,25 +8,9 @@ import {
   CloudOff,
   X,
 } from "lucide-react";
-import { request, errorText } from "./api";
+import { request, errorText, type Status } from "./api";
 
-type Source = {
-  id: string;
-  path: string;
-  online: number;
-  count: number;
-  issue: string | null;
-};
-type Activity = {
-  folders: Source[];
-  pending: number;
-  total: number;
-  revision: number;
-  current: string | null;
-  scanning: boolean;
-  errors: { name: string; code: string }[];
-};
-const initial: Activity = {
+const initial: Status = {
   folders: [],
   pending: 0,
   total: 0,
@@ -47,14 +31,15 @@ export function useActivity(onChange: () => Promise<boolean>) {
     async function poll() {
       let delay = 1500;
       try {
-        const next = await request<Activity>("status");
+        const next = await request<Status>("status");
         if (done) return;
         setFailed(false);
         setStatus(next);
         if (next.revision !== revision) {
           if (await changed()) revision = next.revision;
         }
-        if (next.pending || next.scanning) delay = 550;
+        if (next.pending || next.scanning || next.model === "loading")
+          delay = 550;
       } catch {
         if (!done) setFailed(true);
       } finally {
@@ -70,7 +55,7 @@ export function useActivity(onChange: () => Promise<boolean>) {
   return { status, failed };
 }
 
-type Props = { status: Activity; fail: (text: string) => void };
+type Props = { status: Status; fail: (text: string) => void };
 export function ActivityBar({ status, fail }: Props) {
   const { pending, current, errors, total } = status;
   return (

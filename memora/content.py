@@ -9,11 +9,16 @@ class InputError(ValueError):
     """Stable error code, without the contents of the source."""
 
 
+UTF16_UTF32_BOMS = (b"\x00\x00\xfe\xff", b"\xff\xfe\x00\x00", b"\xff\xfe", b"\xfe\xff")
+
+
 def extract(path: Path, encoding=None):
     if path.suffix.lower() == ".txt":
         data = path.read_bytes()
         if encoding not in (None, "utf-8", "utf-8-sig", "cp1251"):
             raise InputError("unsupported_encoding")
+        if encoding is None and data.startswith(UTF16_UTF32_BOMS):
+            raise InputError("invalid_encoding")
         codec = encoding or "utf-8-sig"
         try:
             text = data.decode(codec)
