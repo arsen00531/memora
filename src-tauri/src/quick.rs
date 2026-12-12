@@ -26,7 +26,9 @@ fn allowed(value: &str) -> bool {
         && (key == "Space" || (key.len() == 1 && key.as_bytes()[0].is_ascii_uppercase()))
 }
 
-pub fn setup(app: &tauri::App) -> tauri::Result<()> {
+pub type BindingState = Mutex<Option<Binding>>;
+
+fn init_binding(app: &AppHandle) -> tauri::Result<Binding> {
     let path = app.path().app_local_data_dir()?.join("shortcut.txt");
     #[cfg(debug_assertions)]
     let path = std::env::var_os("MEMORA_TEST_DB")
@@ -37,11 +39,21 @@ pub fn setup(app: &tauri::App) -> tauri::Result<()> {
         .filter(|s| allowed(s))
         .unwrap_or_else(|| DEFAULT.to_owned());
     let registered = !value.is_empty() && app.global_shortcut().register(value.as_str()).is_ok();
-    app.manage(Mutex::new(Binding {
+    Ok(Binding {
         path,
         value,
         registered,
-    }));
+    })
+}
+
+pub fn setup(app: &tauri::App) -> tauri::Result<()> {
+    let state = app.state::<BindingState>();
+    let mut slot = state
+        .lock()
+        .map_err(|_| std::io::Error::other("shortcut_state"))?;
+    if slot.is_none() {
+        *slot = Some(init_binding(app.handle())?);
+    }
     Ok(())
 }
 
@@ -57,8 +69,12 @@ pub fn plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
 
 #[tauri::command]
 pub fn shortcut(app: AppHandle, value: Option<String>) -> Result<Value, String> {
-    let state = app.state::<Mutex<Binding>>();
-    let mut binding = state.lock().map_err(|_| "settings")?;
+    let state = app.state::<BindingState>();
+    let mut slot = state.lock().map_err(|_| "settings")?;
+    if slot.is_none() {
+        *slot = Some(init_binding(&app).map_err(|_| "settings")?);
+    }
+    let binding = slot.as_mut().unwrap();
     let Some(next) = value else {
         return Ok(binding.status());
     };

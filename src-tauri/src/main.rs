@@ -231,6 +231,7 @@ fn main() {
         .plugin(quick::plugin())
         .manage(State::default())
         .manage(Mutex::new(Pending::default()))
+        .manage(quick::BindingState::default())
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event {
                 if window.label() == "quick" {
