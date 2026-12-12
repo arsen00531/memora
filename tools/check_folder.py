@@ -39,7 +39,10 @@ def main():
                 item = result["hits"][0]
                 print("Semantic search ready")
                 file.write_text("Весенний посев моркови", encoding="utf-8")
-                wait(lambda: call("status")["revision"] > 2)
+                wait(lambda: (
+                    (hits := call("search", query="весенние посадки")["hits"])
+                    and hits[0]["excerpt"] == "Весенний посев моркови"
+                ))
                 hit = call("search", query="весенние посадки")["hits"][0]
                 assert hit["id"] == item["id"] and hit["excerpt"] == "Весенний посев моркови"
                 assert not call("search", query="Юпитера", mode="fts5")["hits"]
