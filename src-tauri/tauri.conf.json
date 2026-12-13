@@ -1,14 +1,14 @@
 {
   "productName": "Memora",
-  "version": "0.5.3",
+  "version": "0.6.0",
   "identifier": "local.memora.desktop",
   "build": { "frontendDist": "../dist", "beforeBuildCommand": "npm run build" },
   "app": {
     "windows": [
       {
         "title": "Memora",
-        "width": 1180,
-        "height": 780,
+        "width": 1020,
+        "height": 680,
         "minWidth": 760,
         "minHeight": 550
       },

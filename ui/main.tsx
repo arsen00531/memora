@@ -26,6 +26,8 @@ import {
   Trash2,
   X,
   FileText,
+  FileType,
+  FileCode2,
   StickyNote,
   File,
   ChevronRight,
@@ -41,11 +43,18 @@ import { request, labels, errorText, type Item, type Result } from "./api";
 import { DropTarget, type Entry } from "./import";
 import { ActivityBar, Folders, useActivity } from "./Folders";
 import { Category, Related } from "./Organization";
+import DocumentView from "./DocumentView";
 const Pdf = lazy(() => import("./Pdf"));
 const modes = { semantic: "По смыслу", fts5: "По словам", hybrid: "Смешанный" };
 type Mode = keyof typeof modes;
 function Icon({ kind }: { kind: Item["kind"] }) {
-  const Glyph = { pdf: File, txt: FileText, note: StickyNote }[kind];
+  const Glyph = {
+    pdf: File,
+    docx: FileType,
+    md: FileCode2,
+    txt: FileText,
+    note: StickyNote,
+  }[kind];
   return (
     <span className={"icon " + kind}>
       <Glyph />
@@ -267,7 +276,13 @@ function App() {
       const current = generation.current;
       const full = await request<Item>("material", { id: item.id });
       if (current === generation.current) {
-        select({ ...item, note: full.note });
+        select({
+          ...item,
+          ...full,
+          section: item.section,
+          page: item.page,
+          excerpt: item.excerpt,
+        });
         read(true);
       }
     });
@@ -478,7 +493,9 @@ function App() {
                     <FilePlus2 />
                     <span>
                       Выбрать файлы
-                      <small>Или перетащите PDF и TXT в окно</small>
+                      <small>
+                        Или перетащите PDF, DOCX, Markdown и TXT в окно
+                      </small>
                     </span>
                     <ChevronRight />
                   </button>
@@ -590,12 +607,16 @@ function App() {
                         <Icon kind={i.kind} />
                         <span>
                           <b>{i.title}</b>
-                          <small>
+                          <small title={i.section || undefined}>
                             {labels[i.kind]}
                             {view === "library" && i.category
                               ? " · " + i.category
                               : ""}
-                            {i.page ? " · стр. " + i.page : ""}
+                            {i.page
+                              ? " · стр. " + i.page
+                              : i.section
+                                ? " · " + i.section
+                                : ""}
                           </small>
                         </span>
                       </button>
@@ -640,6 +661,14 @@ function App() {
                             : "В PDF нет текстового слоя. Поиск недоступен."}
                         </p>
                       )}
+                      {!reading && selected.section && (
+                        <div
+                          className="sectionBadge"
+                          title={selected.section}
+                        >
+                          {selected.section}
+                        </div>
+                      )}
                       {!reading && (
                         <p className="excerpt">{selected.excerpt}</p>
                       )}
@@ -647,6 +676,15 @@ function App() {
                         <Suspense fallback="Открываем PDF…">
                           <Pdf id={selected.id} start={selected.page || 1} />
                         </Suspense>
+                      ) : reading &&
+                        (selected.kind === "md" || selected.kind === "docx") ? (
+                        <DocumentView
+                          kind={selected.kind}
+                          sections={selected.sections}
+                          note={selected.note}
+                          sourceMissing={selected.source_missing}
+                          targetSection={selected.section}
+                        />
                       ) : reading ? (
                         <p className="excerpt">{selected.note}</p>
                       ) : (
@@ -661,7 +699,13 @@ function App() {
                                   id: selected.id,
                                 });
                                 if (generation.current === id) {
-                                  select(item);
+                                  select({
+                                    ...selected,
+                                    ...item,
+                                    section: selected.section,
+                                    page: selected.page,
+                                    excerpt: selected.excerpt,
+                                  });
                                   read(true);
                                 }
                               });
@@ -670,7 +714,9 @@ function App() {
                           <BookOpen />
                           {selected.page
                             ? "Открыть на странице " + selected.page
-                            : "Открыть материал"}
+                            : selected.section
+                              ? "Перейти к разделу"
+                              : "Открыть материал"}
                         </button>
                       )}
                       <Related
@@ -727,7 +773,7 @@ function App() {
           <>
             <button className="action" onClick={() => add()}>
               <FilePlus2 />
-              Выбрать PDF или TXT
+              Выбрать PDF, DOCX, Markdown или TXT
             </button>
             <button className="action" onClick={() => setDialog("note")}>
               <NotebookPen />

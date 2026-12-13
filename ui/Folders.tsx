@@ -126,8 +126,9 @@ export function Folders({ status, fail }: Props) {
   return (
     <div className="sources">
       <p>
-        Memora отслеживает PDF и TXT во всех вложенных папках. Если удалить файл
-        с диска, он исчезнет из поиска. Резервная копия не создаётся.
+        Memora отслеживает PDF, DOCX, Markdown и TXT во всех вложенных папках.
+        Если удалить файл с диска, он исчезнет из поиска. Резервная копия не
+        создаётся.
       </p>
       <div className="tools">
         <button

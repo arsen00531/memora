@@ -4,7 +4,7 @@ import sqlite3
 from pathlib import Path
 from uuid import uuid4
 
-from .content import InputError, chunks, extract, match_expression, normalize
+from .content import InputError, chunks, detect_kind, extract, match_expression, normalize
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS materials(
@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS materials(
 CREATE TABLE IF NOT EXISTS fragments(
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     material_id TEXT NOT NULL REFERENCES materials(id) ON DELETE CASCADE,
-    ordinal INTEGER NOT NULL, page INTEGER, start INTEGER, stop INTEGER,
+    ordinal INTEGER NOT NULL, page INTEGER, section TEXT, start INTEGER, stop INTEGER,
     body TEXT NOT NULL, UNIQUE(material_id, ordinal)
 );
 CREATE VIRTUAL TABLE IF NOT EXISTS lex USING fts5(title, body, tokenize='unicode61');
@@ -72,6 +72,9 @@ class Library:
         self.db.execute("PRAGMA foreign_keys=ON")
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.executescript(SCHEMA)
+        cols = {r["name"] for r in self.db.execute("PRAGMA table_info(fragments)")}
+        if "section" not in cols:
+            self.db.execute("ALTER TABLE fragments ADD COLUMN section TEXT")
 
     def __enter__(self):
         return self
@@ -95,8 +98,9 @@ class Library:
 
     def add_file(self, path, title=None, encoding=None):
         path = Path(path).resolve(strict=True)
+        kind = detect_kind(path)
         pages, codec, empty = extract(path, encoding)
-        return self._publish((title or "").strip() or path.stem, path.suffix.lower()[1:],
+        return self._publish((title or "").strip() or path.stem, kind,
                              pages, empty, path=str(path), encoding=codec)
 
     def _publish(self, title, kind, pages, empty, path=None, encoding=None, note=None,
@@ -142,14 +146,20 @@ class Library:
                 db.execute("DELETE FROM managed WHERE material=?", (key,))
             db.execute("DELETE FROM fragments WHERE material_id=?", (key,))
             ordinal = 0
-            for page, text in pages:
+            for unit in pages:
+                if len(unit) == 2:
+                    page, text = unit
+                    section = None
+                else:
+                    page, section, text = unit
+                lex_title = normalize(f"{title} {section}" if section else title)
                 for start, stop, body in chunks(text):
                     fid = db.execute("""
-                        INSERT INTO fragments(material_id,ordinal,page,start,stop,body)
-                        VALUES (?,?,?,?,?,?)
-                    """, (key, ordinal, page, start, stop, body)).lastrowid
+                        INSERT INTO fragments(material_id,ordinal,page,section,start,stop,body)
+                        VALUES (?,?,?,?,?,?,?)
+                    """, (key, ordinal, page, section, start, stop, body)).lastrowid
                     db.execute("INSERT INTO lex(rowid,title,body) VALUES(?,?,?)",
-                               (fid, normalize(title), normalize(body)))
+                               (fid, lex_title, normalize(body)))
                     if vectors:
                         from .semantic import store_windows
                         model, dim, values, windows = vectors
@@ -187,7 +197,7 @@ class Library:
             raise InputError("invalid_limit")
         yield from self.db.execute("""
             SELECT m.id, m.title, m.kind, m.status, f.id AS fragment_id,
-                   f.page, f.body AS excerpt, lex.rank AS score
+                   f.page, f.section, f.body AS excerpt, lex.rank AS score
             FROM lex JOIN fragments f ON f.id=lex.rowid
                      JOIN available m ON m.id=f.material_id
             WHERE lex MATCH ? AND rank MATCH 'bm25(2.0,1.0)'

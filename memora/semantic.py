@@ -5,7 +5,7 @@ import numpy as np
 import onnxruntime as ort
 from tokenizers import Tokenizer
 
-from .content import InputError
+from .content import InputError, embedding_text
 from .models import ROOT, spec, valid
 
 WINDOW_REVISION = "passage-512-overlap40-max-v1"
@@ -214,14 +214,14 @@ class Retrieval:
             last_id = 0
             while True:
                 batch = db.execute("""
-                    SELECT f.id,f.body FROM fragments f
+                    SELECT f.id,f.body,f.section FROM fragments f
                     LEFT JOIN embeddings e ON e.fragment_id=f.id AND e.model=?
                     WHERE e.fragment_id IS NULL AND f.id > ? ORDER BY f.id LIMIT 8
                 """, (model, last_id)).fetchall()
                 if not batch:
                     break
                 last_id = batch[-1]["id"]
-                texts = [r["body"] for r in batch]
+                texts = [embedding_text(r["body"], r["section"]) for r in batch]
                 if self.window_search:
                     vectors, blobs = encode_for_index(self.encoder, texts)
                 else:
@@ -301,7 +301,7 @@ class Retrieval:
         last_id = 0
         while True:
             batch = db.execute("""
-                SELECT f.id,f.body FROM available a JOIN fragments f ON f.material_id=a.id
+                SELECT f.id,f.body,f.section FROM available a JOIN fragments f ON f.material_id=a.id
                 JOIN embeddings e ON e.fragment_id=f.id AND e.model=?
                 LEFT JOIN search_window_cache w ON w.fragment_id=f.id AND w.model=e.model AND w.revision=?
                 WHERE w.fragment_id IS NULL AND f.id > ? ORDER BY f.id LIMIT 32
@@ -310,10 +310,11 @@ class Retrieval:
                 break
             last_id = batch[-1]["id"]
             records = []
-            for fid, body in batch:
+            for fid, body, section in batch:
+                text = embedding_text(body, section)
                 blob = None
-                if isinstance(self.encoder, Encoder) and len(self.encoder.tokenizer.encode("passage: " + body).ids) > 512:
-                    _, blobs = encode_for_index(self.encoder, [body])
+                if isinstance(self.encoder, Encoder) and len(self.encoder.tokenizer.encode("passage: " + text).ids) > 512:
+                    _, blobs = encode_for_index(self.encoder, [text])
                     blob = blobs[0]
                 records.append((fid, blob))
             with db:
@@ -352,7 +353,7 @@ class Retrieval:
             for start in range(0, len(keys), 900):
                 chunk = keys[start:start + 900]
                 rows = self.lib.db.execute(f"""
-                    SELECT m.id,m.title,m.kind,m.status,f.id AS fragment_id,f.page,f.body AS excerpt
+                    SELECT m.id,m.title,m.kind,m.status,f.id AS fragment_id,f.page,f.section,f.body AS excerpt
                     FROM fragments f JOIN available m ON m.id=f.material_id
                     WHERE f.id IN ({','.join('?' for _ in chunk)})
                 """, chunk)

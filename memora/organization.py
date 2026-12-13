@@ -2,7 +2,7 @@
 import re
 from collections import Counter
 
-from .content import InputError, normalize
+from .content import InputError, embedding_text, normalize
 
 TOPICS = {
     "tech": ("Технологии", "Программирование, базы данных, серверы, резервное копирование, сетевое оборудование, разработка приложений, Python, SQL, компьютерные сети и алгоритмы."),
@@ -47,7 +47,8 @@ def passages(rows):
     # Repeated page headings and page counters otherwise dominate short PDFs.
     headers = Counter()
     pages = {}
-    for i, body, _, page in rows:
+    for row in rows:
+        i, body, _, page = row[:4]
         if page and page not in pages:
             text = re.sub(r"^\s*\d+\s*/\s*\d+\s*\n", "", body)
             pages[page] = (i, text)
@@ -101,13 +102,13 @@ def analyze(lib, background):
         background.prototypes = model.encode(examples, query=True)
     for (mid,) in pending:
         background.check()
-        rows = db.execute("""SELECT f.id,f.body,e.vector,f.page FROM fragments f
+        rows = db.execute("""SELECT f.id,f.body,e.vector,f.page,f.section FROM fragments f
             LEFT JOIN embeddings e ON e.fragment_id=f.id AND e.model=?
             WHERE f.material_id=? ORDER BY ordinal""", (model.key, mid)).fetchall()
         if not rows:
             continue
-        vectors = {i: np.frombuffer(blob, "<f4") for i, _, blob, _ in rows if blob}
-        missing = [(i, text) for i, text, blob, _ in rows if not blob]
+        vectors = {i: np.frombuffer(blob, "<f4") for i, _, blob, _, _ in rows if blob}
+        missing = [(i, embedding_text(text, section)) for i, text, blob, _, section in rows if not blob]
         windows = {}
         for start in range(0, len(missing), 8):
             background.check()
@@ -116,13 +117,16 @@ def analyze(lib, background):
             vectors.update(zip(ids, means))
             windows.update(zip(ids, blobs))
         clean = passages(rows)
-        changed = [(i, clean[i]) for i, body, _, _ in rows if i in clean and clean[i] != body]
+        changed = [(i, clean[i]) for i, body, _, _, _ in rows if i in clean and clean[i] != body]
         extras = {}
         for start in range(0, len(changed), 8):
             background.check()
             ids, texts = zip(*changed[start:start+8])
             extras.update(zip(ids, model.encode(texts)))
-        docs = [(extras.get(i, vectors[i]), clean.get(i, body)) for i, body, _, _ in rows]
+        docs = [
+            (extras.get(i, vectors[i]), embedding_text(clean.get(i, body), section))
+            for i, body, _, _, section in rows
+        ]
         useful = [(v, t) for v, t in docs if len(t) >= 30] or docs
         key, score = classify([v for v, _ in useful], background.prototypes,
                               " ".join(t for _, t in useful))
@@ -144,7 +148,7 @@ def related(lib, model, mid):
     import numpy as np
     from .semantic import Retrieval
     Retrieval(lib, model)
-    sql = """SELECT a.id,a.title,a.kind,a.status,f.page,f.body,coalesce(clean.vector,e.vector) AS vector
+    sql = """SELECT a.id,a.title,a.kind,a.status,f.page,f.section,f.body,coalesce(clean.vector,e.vector) AS vector
         FROM available a JOIN fragments f ON f.material_id=a.id
         JOIN embeddings e ON e.fragment_id=f.id AND e.model=? AND e.dim=?
         LEFT JOIN embeddings clean ON clean.fragment_id=f.id AND clean.model=?
@@ -189,7 +193,9 @@ def related(lib, model, mid):
                 if score < 0.85 or (key in best and best[key]["score"] >= score):
                     continue
                 best[key] = dict(id=key, title=row["title"], kind=row["kind"],
-                    status=row["status"], page=row["page"], excerpt=excerpt(row),
-                    origin=excerpt(block[i]), origin_page=block[i]["page"], score=score)
+                    status=row["status"], page=row["page"], section=row["section"],
+                    excerpt=excerpt(row), origin=excerpt(block[i]),
+                    origin_page=block[i]["page"], origin_section=block[i]["section"],
+                    score=score)
         best = {r["id"]: r for r in sorted(best.values(), key=lambda r: -r["score"])[:3]}
     return dict(hits=list(best.values()))

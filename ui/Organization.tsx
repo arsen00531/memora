@@ -83,7 +83,11 @@ export function Category({
   );
 }
 
-type Pair = Item & { origin: string; origin_page?: number };
+type Pair = Item & {
+  origin: string;
+  origin_page?: number;
+  origin_section?: string | null;
+};
 type Matches = { hits: Pair[]; warning?: string };
 export function Related({
   id,
@@ -116,7 +120,8 @@ export function Related({
       clearTimeout(timer);
     };
   }, [id, items]);
-  const page = (n?: number) => (n ? " · стр. " + n : "");
+  const place = (page?: number, section?: string | null) =>
+    page ? " · стр. " + page : section ? " · " + section : "";
   return (
     <section className="related" aria-label="Похожие материалы">
       <h3>Похожие материалы</h3>
@@ -137,13 +142,15 @@ export function Related({
             </span>
             <span className="pair">
               <span>
-                <small>Этот материал{page(hit.origin_page)}</small>
+                <small title={hit.origin_section || undefined}>
+                  Этот материал{place(hit.origin_page, hit.origin_section)}
+                </small>
                 <span>{hit.origin}</span>
               </span>
               <span>
-                <small>
+                <small title={hit.section || undefined}>
                   {labels[hit.kind]}
-                  {page(hit.page)}
+                  {place(hit.page, hit.section)}
                 </small>
                 <span>{hit.excerpt}</span>
               </span>

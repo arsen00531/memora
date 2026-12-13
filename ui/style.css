@@ -314,6 +314,14 @@ article {
   color: #c7493e;
   background: #ffefeb;
 }
+.docx {
+  color: #2552b0;
+  background: #e6eeff;
+}
+.md {
+  color: #1f7a5a;
+  background: #e7f7f0;
+}
 .txt {
   color: #3171c2;
   background: #eaf3ff;
@@ -765,6 +773,9 @@ dialog:has(.sources) {
 }
 .pair small {
   margin-bottom: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .pair > span + span {
   border-left: 2px solid #e3dcff;
@@ -780,5 +791,237 @@ dialog:has(.sources) {
   .pair {
     grid-template-columns: 1fr;
     gap: 8px;
+  }
+}
+.sectionBadge {
+  display: inline-block;
+  max-width: 100%;
+  margin: 12px 0 0;
+  padding: 5px 10px;
+  border-radius: 7px;
+  background: #f4f3f8;
+  color: #4b4b5c;
+  font-size: 12px;
+  font-weight: 520;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.docView {
+  margin-top: 14px;
+  color: #353545;
+  font-size: 15px;
+  line-height: 1.7;
+}
+.sourceNotice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  border-radius: 9px;
+  background: #faf6eb;
+  border: 1px solid #ece0c2;
+  color: #7c5617;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.sourceNotice svg {
+  width: 16px;
+  height: 16px;
+}
+.docToc {
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  z-index: 2;
+}
+.docToc svg {
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+}
+.docToc label {
+  font-size: 12px;
+  color: var(--muted);
+  flex: none;
+}
+.docToc select {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  font-size: 13px;
+  text-overflow: ellipsis;
+}
+.docSection {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  scroll-margin-top: 56px;
+}
+.docSection.active {
+  background: #faf8ff;
+  border-color: #d9cefc;
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.docCrumb {
+  margin-bottom: 4px;
+  color: var(--muted);
+}
+.docHeading {
+  font-weight: 640;
+  color: #23232e;
+  letter-spacing: -0.3px;
+  margin: 0 0 10px;
+  line-height: 1.35;
+}
+.docHeading.lvl1 {
+  font-size: 19px;
+}
+.docHeading.lvl2 {
+  font-size: 17px;
+}
+.docHeading.lvl3 {
+  font-size: 15px;
+}
+.docHeading.lvl4,
+.docHeading.lvl5,
+.docHeading.lvl6 {
+  font-size: 14px;
+}
+.docPara {
+  margin: 10px 0;
+  color: #353545;
+  white-space: pre-wrap;
+  line-height: 1.7;
+}
+.docSection > :first-child {
+  margin-top: 0;
+}
+.docSection > :last-child {
+  margin-bottom: 0;
+}
+.docList {
+  margin: 10px 0;
+  padding-left: 22px;
+}
+.docList li {
+  margin: 4px 0;
+}
+.docQuote {
+  margin: 10px 0;
+  padding: 8px 14px;
+  border-left: 3px solid #cfc4fa;
+  background: #f8f7fc;
+  border-radius: 0 8px 8px 0;
+  color: #4b4b5c;
+}
+.docQuote p {
+  margin: 4px 0;
+  color: inherit;
+}
+.docCode {
+  margin: 10px 0;
+  padding: 12px 14px;
+  border-radius: 9px;
+  background: #f5f4f9;
+  border: 1px solid var(--line);
+  overflow-x: auto;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #2c2c3a;
+}
+.docInlineCode {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: #f2f1f7;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 13px;
+}
+.docTableWrap {
+  margin: 12px 0;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.docTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.docTable th,
+.docTable td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.docTable th:last-child,
+.docTable td:last-child {
+  border-right: 0;
+}
+.docTable tr:last-child td,
+.docTable tr:last-child th {
+  border-bottom: 0;
+}
+.docTable th {
+  background: #f7f6fb;
+  font-weight: 600;
+  color: #2c2c3a;
+}
+.docRule {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 14px 0;
+}
+.mdLink {
+  color: #583dbb;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 3px;
+}
+.mdImage {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: #f2f1f7;
+  color: var(--muted);
+  font-size: 13px;
+}
+.mdCheck {
+  color: var(--accent);
+}
+@media (max-height: 720px) {
+  aside {
+    padding: 18px 14px 12px;
+  }
+  .brand {
+    margin: 0 8px 18px;
+    font-size: 19px;
+  }
+  .brand img {
+    width: 28px;
+  }
+  aside .primary {
+    padding: 10px 14px;
+  }
+  nav {
+    margin: 12px 0;
+  }
+  nav button,
+  .bottom button {
+    padding-block: 8px;
+    margin-bottom: 2px;
+  }
+  .bottom span {
+    padding-top: 12px;
+    padding-bottom: 6px;
   }
 }

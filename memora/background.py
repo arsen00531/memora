@@ -4,7 +4,7 @@ import threading
 from pathlib import Path
 from uuid import uuid4
 
-from .content import InputError, chunks, extract
+from .content import InputError, SUPPORTED_EXTENSIONS, chunks, detect_kind, embedding_text, extract
 from .core import Library
 
 
@@ -35,7 +35,7 @@ def snapshot(root, expected, check):
                     continue
                 if entry.is_dir(follow_symlinks=False):
                     pending.append(path)
-                elif path.suffix.lower() in (".pdf", ".txt") and entry.is_file(follow_symlinks=False):
+                elif path.suffix.lower() in SUPPORTED_EXTENSIONS and entry.is_file(follow_symlinks=False):
                     files[os.path.normcase(str(path))] = (path, stamp(path))
     if identity(root) != expected:
         raise OSError("root_changed")
@@ -134,6 +134,7 @@ class Background:
         before = stamp(path)
         if source and before != source[1]:
             raise OSError("changing")
+        kind = detect_kind(path)
         pages, codec, empty = extract(path)
         check()
         model = self.encoder()
@@ -141,7 +142,11 @@ class Background:
         if model:
             from .semantic import Retrieval, encode_for_index
             Retrieval(lib, model)  # Ensure the vector table exists before publication.
-            bodies = [body for _, text in pages for _, _, body in chunks(text)]
+            bodies = [
+                embedding_text(body, section)
+                for _, section, text in pages
+                for _, _, body in chunks(text)
+            ]
             values = []
             windows = []
             for start in range(0, len(bodies), 8):
@@ -153,7 +158,7 @@ class Background:
         check()
         if before != stamp(path):
             raise OSError("changing")
-        return_value = lib._publish(path.stem, path.suffix.lower()[1:], pages, empty,
+        return_value = lib._publish(path.stem, kind, pages, empty,
                      path=str(path), encoding=codec, source=source, job=job,
                      vectors=vectors, guard=check, moved=moved)
         self.revision += 1

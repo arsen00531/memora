@@ -125,6 +125,24 @@ class Worker:
             path = item.pop("path")
             if item["kind"] == "txt":
                 item["note"] = Path(path).read_text(encoding=item["encoding"])
+            elif item["kind"] in ("md", "docx"):
+                from .content import load_document_sections, sections_from_fragments
+                try:
+                    sections, raw_note = load_document_sections(
+                        Path(path), item["kind"], item["encoding"]
+                    )
+                    item["sections"] = sections
+                    item["source_missing"] = False
+                    if raw_note is not None:
+                        item["note"] = raw_note
+                except (OSError, InputError):
+                    rows = self.lib.db.execute(
+                        "SELECT ordinal,section,start,stop,body FROM fragments "
+                        "WHERE material_id=? ORDER BY ordinal",
+                        (item["id"],),
+                    ).fetchall()
+                    item["sections"] = sections_from_fragments(rows)
+                    item["source_missing"] = True
             return item
         if op == "search":
             query = args["query"]

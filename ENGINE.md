@@ -178,5 +178,26 @@ $db = Join-Path $env:TEMP "memora-demo.sqlite3"
 | 100 материалов `benchmark/materials` (`sync` + `analyze`) | До | 756,8 | 959,3 | 4,53 / 5,32 | 483,9 | 531,9 | 0,0 |
 | 100 материалов `benchmark/materials` (`sync` + `analyze`) | **После** | 780,3 | 989,7 | **4,45 / 5,31** | **453,1 (−30,8)** | 531,9 | **0,0** |
 
+## Поддержка форматов Markdown и DOCX (`v0.6.0`, 13 декабря 2026 года)
+
+Реализована по архитектурной спецификации [FORMATS.md](FORMATS.md) полностью на стандартной библиотеке Python (`0` новых внешних зависимостей в `requirements.txt`):
+
+1. **Единый реестр форматов (`memora/content.py`, `memora/formats.py`):**
+   - `EXTENSION_KIND = {".txt": "txt", ".pdf": "pdf", ".md": "md", ".markdown": "md", ".docx": "docx"}` и `SUPPORTED_EXTENSIONS = frozenset(EXTENSION_KIND)`. Расширения `.md` и `.markdown` нормализуются в `kind = "md"`. Прочие форматы (включая `.doc`, `.docm`, `.dotx`, `.rtf`, `.odt`, `.mdx`) явно отклоняются с `InputError("unsupported_format")`.
+   - `extract(path, encoding=None)` возвращает `(units, codec, empty)` с 3-кортежами `(page, section, text)`. `Library._publish()` обратно совместим с 2-кортежами `(page, text)` (`section = None`).
+   - **Markdown (`.md`, `.markdown`):** общая с TXT декодировка (UTF-8 / BOM / `cp1251`, отклонение UTF-16/UTF-32 BOM и `\0`, лимит 32 МиБ), удаление YAML frontmatter, fenced code blocks (`` ``` `` / `~~~`, заголовки внутри кода игнорируются), ATX и Setext заголовки со стеком `"H1 / H2"` (усечение > 160 симв. с префиксом `"… / "`), очистка inline-разметки с сохранением `snake_case`, таблицы, удаление `<script>`/`<style>` и HTML-тегов; пустой документ → `InputError("empty_text")`.
+   - **DOCX (`.docx`):** stdlib `zipfile` + `xml.etree.ElementTree`; детекция OLE2 (`encrypted_docx`), лимиты zip-bomb (архив ≤ 100 МиБ, ≤ 2000 записей, `document.xml` ≤ 32 МиБ, `styles.xml` ≤ 8 МиБ, ratio ≤ 100 при > 1 МиБ, потоковое `read(limit + 1)`) и явный запрет `<!DOCTYPE` / `<!ENTITY` (`invalid_docx`); уровни заголовков через `word/styles.xml` (`w:outlineLvl` + цепочка `w:basedOn` + фолбэк `Heading`/`Заголовок`/`Title`/`Название`); обход `w:p`, `w:tbl`, `w:sdt/w:sdtContent` в порядке документа с пропуском `w:del`/`w:instrText`/`w:fldChar`; пустой / только картинки DOCX → `InputError("empty_text")`.
+2. **Схема SQLite, миграция `0.5.3 → 0.6.0` и индексация `section` (`memora/core.py`, `memora/semantic.py`, `memora/background.py`, `memora/organization.py`):**
+   - В таблицу `fragments` добавлена nullable-колонка `section TEXT`; в `Library.__init__()` выполняется идемпотентная O(1)-миграция `ALTER TABLE fragments ADD COLUMN section TEXT` без переиндексации старых баз.
+   - Граница раздела всегда разрывает фрагменты; внутри раздела действует `chunks()` (240 слов, перекрытие 40 слов). `fragments.body` не префиксируется заголовком.
+   - В FTS5 (`lex.title`, вес 2.0) включается `section` при его наличии; для E5 во всех 4 точках (`Background.prepare`, `Retrieval.sync`, `Retrieval._fill_windows`, `organization.analyze`) используется единый хелпер `embedding_text(body, section)` (`f"{section}\n{body}" if section else body`). При `section is None` (заметки, TXT, PDF) поведение и метрики `dev.jsonl` побайтово идентичны `v0.5.3` (`fts5` Hit@5 `20/30`, MRR@5 `0,65`).
+   - Автонаблюдение папок (`Background.snapshot` и `Background.prepare`) переведено на `SUPPORTED_EXTENSIONS` и `detect_kind()`.
+3. **Аддитивные поля контракта JSON Lines v1 (`memora/worker.py`, для чата 04):**
+   - `search` (`fts5` / `semantic` / `hybrid`): на каждом элементе `hits` добавлено поле `"section": str | None`.
+   - `related`: на каждом элементе `hits` добавлены поля `"section": str | None` и `"origin_section": str | None`.
+   - `material` для `kind in ("md", "docx")`: возвращает `"source_missing": bool` и `"sections": [{"section": str | None, "heading": str | None, "level": int, "body": str, "blocks"?: [...]}]` (для `docx` при `source_missing: false` заполняется `"blocks"` из `{"type": "p", "text": str}` и `{"type": "table", "rows": list[list[str]]}`; для `md` при `source_missing: false` — сырой Markdown раздела в `body` без `"blocks"` и исходник без frontmatter в `note`; при недоступном/битом оригинале — fallback из `fragments` с дедупликацией 40-словного перекрытия по `start`/`stop`, `source_missing: true`, без `"blocks"`). Команда `source` по-прежнему разрешена только для `kind == "pdf"`.
+   - Коды `InputError` для UI: добавлены `invalid_docx`, `encrypted_docx`; `unsupported_format` и `empty_text` расширены на новые форматы.
+
+
 
 

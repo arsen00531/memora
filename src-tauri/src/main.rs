@@ -130,7 +130,14 @@ async fn request(app: tauri::AppHandle, op: String, args: Value) -> Result<Value
             call(&app, "enqueue", json!({"paths":paths}))
         }
         "pick" => match rfd::FileDialog::new()
-            .add_filter("PDF, TXT", &["pdf", "txt"])
+            .add_filter(
+                "Документы (PDF, DOCX, Markdown, TXT)",
+                &["pdf", "docx", "md", "markdown", "txt"],
+            )
+            .add_filter("PDF", &["pdf"])
+            .add_filter("Word (DOCX)", &["docx"])
+            .add_filter("Markdown", &["md", "markdown"])
+            .add_filter("Текст (TXT)", &["txt"])
             .pick_files()
         {
             Some(paths) => register(&app, paths).map(Value::Array),

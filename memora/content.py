@@ -4,56 +4,91 @@ from pathlib import Path
 from pypdf import PdfReader
 from pypdf.errors import PyPdfError
 
+from .formats import (
+    DOCX_MAX_ARCHIVE_BYTES,
+    DOCX_MAX_COMPRESSION_RATIO,
+    DOCX_MAX_ENTRIES,
+    DOCX_MAX_STYLES_BYTES,
+    DOCX_MAX_XML_BYTES,
+    MAX_TEXT_BYTES,
+    SECTION_MAX_LEN,
+    UTF16_UTF32_BOMS,
+    decode_text,
+    format_section,
+    parse_docx,
+    parse_markdown,
+    sections_from_fragments,
+)
+
 
 class InputError(ValueError):
     """Stable error code, without the contents of the source."""
 
 
-UTF16_UTF32_BOMS = (b"\x00\x00\xfe\xff", b"\xff\xfe\x00\x00", b"\xff\xfe", b"\xfe\xff")
+EXTENSION_KIND = {
+    ".txt": "txt",
+    ".pdf": "pdf",
+    ".md": "md",
+    ".markdown": "md",
+    ".docx": "docx",
+}
+SUPPORTED_EXTENSIONS = frozenset(EXTENSION_KIND)
+
+
+def detect_kind(path: Path) -> str:
+    kind = EXTENSION_KIND.get(Path(path).suffix.lower())
+    if kind is None:
+        raise InputError("unsupported_format")
+    return kind
+
+
+def embedding_text(body: str, section: str | None = None) -> str:
+    return f"{section}\n{body}" if section else body
 
 
 def extract(path: Path, encoding=None):
-    if path.suffix.lower() == ".txt":
-        data = path.read_bytes()
-        if encoding not in (None, "utf-8", "utf-8-sig", "cp1251"):
-            raise InputError("unsupported_encoding")
-        if encoding is None and data.startswith(UTF16_UTF32_BOMS):
-            raise InputError("invalid_encoding")
-        codec = encoding or "utf-8-sig"
-        try:
-            text = data.decode(codec)
-        except UnicodeDecodeError:
-            if encoding or data.startswith(b"\xef\xbb\xbf"):
-                raise InputError("invalid_encoding") from None
-            codec = "cp1251"
-            try:
-                text = data.decode(codec)
-            except UnicodeDecodeError:
-                raise InputError("invalid_encoding") from None
-        if "\0" in text:
-            raise InputError("invalid_encoding")
+    kind = detect_kind(path)
+    if kind == "txt":
+        text, codec = decode_text(path, encoding, InputError)
         if not text.strip():
             raise InputError("empty_text")
-        return [(None, text)], codec, []
-    if path.suffix.lower() != ".pdf":
-        raise InputError("unsupported_format")
+        return [(None, None, text)], codec, []
+    if kind == "md":
+        text, codec = decode_text(path, encoding, InputError)
+        units, _, _ = parse_markdown(text, InputError)
+        return units, codec, []
+    if kind == "docx":
+        units, _ = parse_docx(path, InputError)
+        return units, None, []
     try:
         with path.open("rb") as stream:
             reader = PdfReader(stream)
             if reader.is_encrypted:
                 raise InputError("encrypted_pdf")
-            pages = [(i, page.extract_text() or "") for i, page in enumerate(reader.pages, 1)]
+            pages = [(i, None, page.extract_text() or "") for i, page in enumerate(reader.pages, 1)]
     except InputError:
         raise
     except (PyPdfError, ValueError, IndexError, KeyError, TypeError, RecursionError):
         raise InputError("invalid_pdf") from None
     if not pages:
         raise InputError("invalid_pdf")
-    return pages, None, [i for i, text in pages if not text.strip()]
+    return pages, None, [i for i, _, text in pages if not text.strip()]
+
+
+def load_document_sections(path: Path, kind: str, encoding=None):
+    """Build DocSection list (and raw source for md) from the original file on disk."""
+    if kind == "md":
+        text, _ = decode_text(path, encoding, InputError)
+        _, sections, stripped = parse_markdown(text, InputError)
+        return sections, stripped
+    if kind == "docx":
+        _, sections = parse_docx(path, InputError)
+        return sections, None
+    raise InputError("unsupported_format")
 
 
 def chunks(text):
-    """Offsets are Python character indices within a page or the original text."""
+    """Offsets are Python character indices within a page or section text."""
     words = list(re.finditer(r"\S+", text))
     first = 0
     while first < len(words):

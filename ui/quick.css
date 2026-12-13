@@ -138,6 +138,9 @@
   width: 16px;
   color: #837a9f;
 }
+.quickList > button > small {
+  flex: none;
+}
 .quickList .icon {
   height: 36px;
   width: 34px;

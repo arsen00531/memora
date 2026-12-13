@@ -6,7 +6,10 @@ import {
   CornerDownLeft,
   Search,
   NotebookPen,
+  File,
   FileText,
+  FileType,
+  FileCode2,
   StickyNote,
   X,
   ArrowRight,
@@ -374,26 +377,38 @@ export function Quick() {
                   : "Недавние материалы")}
           </div>
           <div className="quickList" ref={list}>
-            {items.map((item, i) => (
-              <button
-                key={item.id}
-                aria-current={i === index ? "true" : undefined}
-                onFocus={() => setIndex(i)}
-                onClick={() => open(item)}
-              >
-                <span className={"icon " + item.kind}>
-                  {item.kind === "note" ? <StickyNote /> : <FileText />}
-                </span>
-                <span className="qText">
-                  <b>{item.title}</b>
-                  <small>{item.excerpt || "Открыть материал"}</small>
-                </span>
-                <small>
-                  {item.page ? "Стр. " + item.page : labels[item.kind]}
-                </small>
-                {i === index ? <CornerDownLeft /> : <ArrowUpRight />}
-              </button>
-            ))}
+            {items.map((item, i) => {
+              const Glyph = {
+                pdf: File,
+                docx: FileType,
+                md: FileCode2,
+                txt: FileText,
+                note: StickyNote,
+              }[item.kind];
+              return (
+                <button
+                  key={item.id}
+                  aria-current={i === index ? "true" : undefined}
+                  onFocus={() => setIndex(i)}
+                  onClick={() => open(item)}
+                >
+                  <span className={"icon " + item.kind}>
+                    <Glyph />
+                  </span>
+                  <span className="qText">
+                    <b>{item.title}</b>
+                    <small title={item.section || undefined}>
+                      {item.section ? item.section + " · " : ""}
+                      {item.excerpt || "Открыть материал"}
+                    </small>
+                  </span>
+                  <small>
+                    {item.page ? "Стр. " + item.page : labels[item.kind]}
+                  </small>
+                  {i === index ? <CornerDownLeft /> : <ArrowUpRight />}
+                </button>
+              );
+            })}
             {!items.length && !busy && !error && (
               <div className="quickEmpty">
                 {q ? <Search /> : <History />}

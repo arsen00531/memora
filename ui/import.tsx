@@ -42,7 +42,7 @@ export function DropTarget({
   return hover && !blocked ? (
     <div className="drop">
       <Files />
-      Отпустите PDF или TXT, чтобы добавить в библиотеку
+      Отпустите PDF, DOCX, Markdown или TXT, чтобы добавить в библиотеку
     </div>
   ) : null;
 }
